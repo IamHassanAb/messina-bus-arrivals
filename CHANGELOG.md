@@ -6,6 +6,7 @@ Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 - The page footer has a "Report a problem" email link.
 - The map library comes from the site itself, no longer from jsDelivr.
 - Screen readers find the map as a named region.
+- A location that arrives after you have picked a stop no longer brings back the stops near you.
 - The app is rebuilt with Vue and lives at `/app/`. It works as before, and old `?stop=` links still open.
 
 ## 0.1.2 (2026-12-27)

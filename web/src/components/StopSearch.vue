@@ -8,6 +8,14 @@ const emit = defineEmits(['choose', 'located', 'typing']);
 const options = computed(() => Object.entries(props.stops).map(([id, [name]]) => `${name} (${id})`));
 const note = ref('');
 const touch = matchMedia('(pointer: coarse)');
+let asked = 0; // which location request is still wanted
+
+/** A location still on its way is no longer wanted: the user has picked something meanwhile. */
+function cancel() {
+  asked += 1;
+  note.value = '';
+}
+defineExpose({ cancel });
 
 function onInput(event) {
   const value = event.target.value.trim();
@@ -24,10 +32,14 @@ function locate() {
     return;
   }
   note.value = 'Finding your location…';
+  asked += 1;
+  const mine = asked;
   navigator.geolocation.getCurrentPosition(({ coords }) => {
+    if (mine !== asked) return;
     note.value = coords.accuracy > 100 ? 'Your location is only approximate.' : '';
     emit('located', coords);
   }, (error) => {
+    if (mine !== asked) return;
     note.value = error.code === error.PERMISSION_DENIED
       ? 'Location is not allowed. Search for a stop instead.'
       : 'Your location could not be found. Search for a stop instead.';
