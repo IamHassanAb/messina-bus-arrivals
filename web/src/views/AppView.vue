@@ -1,0 +1,209 @@
+<script setup>
+// The bus app: connects the timetable, the live feed, the map and the parts of the page.
+import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import DepartureList from '../components/DepartureList.vue';
+import LiveStatus from '../components/LiveStatus.vue';
+import NearbyStops from '../components/NearbyStops.vue';
+import SiteFooter from '../components/SiteFooter.vue';
+import SiteHeader from '../components/SiteHeader.vue';
+import StopMap from '../components/StopMap.vue';
+import StopSearch from '../components/StopSearch.vue';
+import { useClock } from '../composables/useClock.js';
+import { useTimetable } from '../composables/useTimetable.js';
+import { arrivalsAt, warnings } from '../lib/board.js';
+import { romeNow, timetableEnd } from '../lib/engine.js';
+import * as feed from '../lib/feed.js';
+import { rounded, shortList, towards } from '../lib/format.js';
+import { nearestPlaces } from '../lib/places.js';
+import { approaching, nextBus } from '../lib/vehicles.js';
+
+const SHOWN_PER_SIDE = 4; // when both sides of a road are listed
+const SHOWN_ALONE = 8;
+
+const { timetable, problem, load } = useTimetable();
+const { now, tick } = useClock(() => update());
+const stopId = ref(null); // the stop asked for; its partner is shown with it
+const expanded = reactive(new Set());
+const choices = shallowRef(null);
+const map = ref(null);
+const mapReady = ref(false);
+const mapHidden = ref(false);
+const typing = ref(false);
+let framed = null; // stop whose next bus has been brought into view
+
+const mapVisible = () => mapReady.value && !mapHidden.value;
+const built = computed(() => timetable.value && `Data built ${timetable.value.snapshot.meta.built_at.slice(0, 10)}, `
+  + `timetable valid until ${timetableEnd(timetable.value.snapshot)}.`);
+const placeOf = (id) => timetable.value.placeOf.get(id);
+
+/** Everything on the chosen stop's board at this moment. */
+const board = computed(() => {
+  if (!timetable.value || !stopId.value) return null;
+  const { snapshot, describe } = timetable.value;
+  const time = romeNow(now.value);
+  const epoch = now.value.getTime() / 1000;
+  const { index, status } = feed.current(epoch);
+  const { ids } = placeOf(stopId.value);
+  const paired = ids.length > 1;
+  const sides = [stopId.value, ...ids.filter((id) => id !== stopId.value)].map((id) => {
+    const { lines, next, towards: ends } = describe(id);
+    const name = snapshot.stops[id][0];
+    // The two sides of a pair are told apart by where they go; a single stop by its name.
+    const details = paired ? [name, `stop ${id}`, `lines ${shortList(lines) || 'none'}`] : [`stop ${id}`];
+    if (next) details.push(`next stop: ${snapshot.stops[next][0]}`);
+    const all = arrivalsAt(snapshot, index, id, time, epoch, { limit: SHOWN_ALONE });
+    const departures = paired && !expanded.has(id) ? all.slice(0, SHOWN_PER_SIDE) : all;
+    return {
+      id, departures, heading: paired ? towards(ends) : name, details: details.join(' · '),
+      more: departures.length < all.length,
+    };
+  });
+  return {
+    time, epoch, ids, sides, status,
+    age: status === 'live' ? Math.max(0, Math.round(epoch - index.timestamp)) : 0,
+    warnings: warnings(snapshot, time.date),
+  };
+});
+
+/** The buses heading here, or null if their positions cannot be shown. */
+const buses = computed(() => {
+  if (!board.value || !mapReady.value || board.value.status === 'off') return null;
+  const positions = feed.vehicles();
+  return positions ? approaching(positions, timetable.value.snapshot, board.value.ids, board.value.epoch) : null;
+});
+
+watch(buses, (list) => {
+  map.value?.showBuses(list ?? []);
+  if (!list?.length || !mapVisible()) return;
+  const { time, epoch, status } = board.value;
+  // Buses are usually off the screen at street zoom, so show the next one, once per choice.
+  // Wait for the predictions, or the bus picked might not be the first one due.
+  if (framed === stopId.value || status === 'loading') return;
+  framed = stopId.value;
+  // A few hours only, so tomorrow's run of the same trip is not taken for this one.
+  const soon = arrivalsAt(timetable.value.snapshot, feed.current(epoch).index, stopId.value, time, epoch,
+    { hours: 3, limit: Infinity });
+  map.value.fit(placeOf(stopId.value), [nextBus(list, stopId.value, soon)]);
+});
+
+/** Fetches the feed while a stop is on screen. */
+async function update() {
+  if (document.hidden || !stopId.value) return;
+  const requests = [feed.refresh()];
+  if (mapVisible()) requests.push(feed.refreshVehicles());
+  if ((await Promise.all(requests)).some(Boolean)) tick();
+}
+
+function choose(id) {
+  stopId.value = id;
+  expanded.clear();
+  choices.value = null;
+  history.replaceState(null, '', `?stop=${id}`);
+  map.value?.select(placeOf(id)); // first, so that showing the next bus wins
+  framed = null;
+  tick();
+  update();
+  document.querySelector('main').scrollTop = 0; // arrivals sit just under the search row
+}
+
+/** A list of places to pick from, with their distance if known. */
+async function offer(title, found) {
+  const { snapshot, describe } = timetable.value;
+  choices.value = {
+    title,
+    entries: found.map(({ place, distance }) => {
+      const [first] = place.ids;
+      const text = [snapshot.stops[first][0], ...place.ids.map((id) => towards(describe(id).towards))];
+      if (distance !== undefined) text.splice(1, 0, rounded(distance));
+      return { id: first, text: text.join(' · ') };
+    }),
+  };
+  await nextTick();
+  document.getElementById('choices').scrollIntoView({ block: 'nearest' });
+}
+
+function onLocated({ latitude, longitude }) {
+  map.value?.showUser(latitude, longitude);
+  offer('Stops near you', nearestPlaces(timetable.value.places, latitude, longitude));
+}
+
+function onTap(hits) {
+  if (hits.length === 1) choose(hits[0].ids[0]);
+  else offer('Which stop?', hits.map((place) => ({ place })));
+}
+
+function onMapReady() {
+  mapReady.value = true;
+  if (!stopId.value) return;
+  map.value.select(placeOf(stopId.value)); // chosen while the map was loading
+  tick();
+  update();
+}
+
+async function toggleMap() {
+  mapHidden.value = !mapHidden.value;
+  await nextTick();
+  if (!mapHidden.value) map.value?.resize();
+  tick();
+  update();
+}
+
+async function onTyping(active) {
+  typing.value = active;
+  await nextTick();
+  if (!active) map.value?.resize();
+}
+
+watch(mapHidden, (hidden) => document.body.classList.toggle('map-collapsed', hidden));
+watch(typing, (active) => document.body.classList.toggle('typing', active));
+
+async function start() {
+  await load();
+  if (!timetable.value) return;
+  const wanted = new URLSearchParams(location.search).get('stop');
+  if (wanted && Object.hasOwn(timetable.value.snapshot.stops, wanted)) {
+    await nextTick();
+    choose(wanted);
+  }
+}
+onMounted(start);
+</script>
+
+<template>
+  <SiteHeader :toggle="mapReady" :map-hidden="mapHidden" @toggle-map="toggleMap" />
+
+  <StopMap
+    v-if="timetable" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null"
+    @tap="onTap" @ready="onMapReady"
+  />
+
+  <main>
+    <p id="status" role="status">{{ problem || (timetable ? '' : 'Loading the timetable…') }}</p>
+    <button v-if="problem" id="retry" type="button" @click="start">Try again</button>
+
+    <section id="app" :hidden="!timetable">
+      <template v-if="timetable">
+        <StopSearch :stops="timetable.snapshot.stops" @choose="choose" @located="onLocated" @typing="onTyping" />
+        <NearbyStops :choices="choices" @choose="choose" />
+        <div id="warnings">
+          <p v-for="warning in board?.warnings" :key="warning" class="warning">{{ warning }}</p>
+        </div>
+        <div id="stop">
+          <template v-if="board">
+            <LiveStatus
+              :status="board.status" :age="board.age" :buses="buses && mapVisible() ? buses.length : null"
+              @show-buses="map.fit(placeOf(stopId), buses)"
+            />
+            <DepartureList
+              v-for="side in board.sides" :key="side.id" v-bind="side" :routes="timetable.snapshot.routes"
+              @more="expanded.add(side.id)"
+            />
+          </template>
+        </div>
+        <p id="built">{{ built }}</p>
+      </template>
+    </section>
+
+    <SiteFooter />
+  </main>
+</template>

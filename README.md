@@ -11,7 +11,7 @@ npm ci
 python scripts/build_snapshot.py
 npm run dev
 ```
-Open the address it prints, with `?stop=103` for one stop. `live-test.html` checks the live feed.
+Open the address it prints, then `/app/?stop=103` for one stop. `live-test.html` checks the live feed.
 
 Tests: `python -m unittest discover -s tests -v`, and `npm run test:e2e` for the built page in Chrome or Edge. To compare the browser engine with the Python reference on a real timetable: `python tests/parity.py gtfs.zip`. Changes go through pull requests: [CONTRIBUTING](CONTRIBUTING.md).
 

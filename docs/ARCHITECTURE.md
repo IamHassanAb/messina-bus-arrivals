@@ -25,7 +25,7 @@ The ATM Smart Pole is not part of the system. Only separate validation tooling u
 | Component | Responsibility | Technology | Runs on |
 |---|---|---|---|
 | Build job | Download, validate, build the snapshot, deploy | Python script | GitHub Actions: daily, and on every change to `main` |
-| Web app | Map (MapLibre), stop pages, arrival engine, live overlay | Static HTML, CSS and JavaScript | The phone's browser |
+| Web app | Map (MapLibre), stop pages, arrival engine, live overlay | Vue and Vite, plain JavaScript | The phone's browser |
 | Hosting | Serves the app, snapshot and config | Static files | Cloudflare Pages |
 | Map services | Map library and background tiles; optional | OpenFreeMap | Third parties |
 | Config file | Switches the live overlay off | JSON in the repository | Cloudflare Pages |

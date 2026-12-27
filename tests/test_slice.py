@@ -56,6 +56,9 @@ class PageLogicTests(unittest.TestCase):
     def test_engine(self):
         self.run_script("check_engine.mjs")
 
+    def test_board(self):
+        self.run_script("check_board.mjs")
+
     def test_live_overlay(self):
         self.run_script("check_live.mjs")
 

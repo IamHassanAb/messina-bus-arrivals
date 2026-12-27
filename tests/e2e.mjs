@@ -25,13 +25,13 @@ const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.m
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A small timetable and live feed around the present moment. */
-function fixtures({ ended = false } = {}) {
+function fixtures({ ended = false, pair = false } = {}) {
   const epoch = Math.floor(Date.now() / 1000);
   const { date, secs } = romeNow(new Date(epoch * 1000));
   const startDate = date.replaceAll('-', '');
   // Ended: the weekly timetable stopped yesterday, and one later date was added by hand.
   const lastDay = addDays(date, ended ? -1 : 1);
-  return {
+  const data = {
     snapshot: {
       format: 1,
       meta: { built_at: `${date}T00:00:00Z`, valid_from: addDays(date, -1), valid_to: addDays(date, 1), provisional: false },
@@ -57,19 +57,32 @@ function fixtures({ ended = false } = {}) {
       } }],
     },
   };
+  // A second stop facing the first one, with more buses than fit at once.
+  if (pair) {
+    data.snapshot.stops[1001] = ['Alpha Street', 38.1901, 15.55];
+    data.snapshot.trips.back = ['r', 'daily', 'Station'];
+    data.snapshot.departures[1001] = [600, 1200, 1800, 2400, 3000, 3600].map((after) => [secs + after, 'back', 2]);
+  }
+  return data;
 }
 
 // Runs in the page before its own scripts. Kept self-contained: it is sent as text.
-function stubNetwork(data, { busoneDown, liveOff }) {
+function stubNetwork(data, { busoneDown, liveOff, location, timetableDown }) {
   const real = window.fetch;
   window.busoneCalls = [];
   const reply = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
+  if (location) navigator.geolocation.getCurrentPosition = (found) => found({ coords: location });
   window.fetch = (input, init) => {
     const url = String(input.url ?? input);
     if (url.includes('proxy.busone.app')) {
       window.busoneCalls.push(url);
       if (busoneDown) return reply({}, 503);
       return reply(url.includes('vehicle-positions') ? data.vehicles : data.updates);
+    }
+    // Down once only, so that "Try again" has something to succeed at.
+    if (url.endsWith('data/snapshot.json') && timetableDown && !window.failedOnce) {
+      window.failedOnce = true;
+      return reply({}, 500);
     }
     if (url.endsWith('data/snapshot.json')) return reply(data.snapshot);
     if (url.endsWith('data/config.json')) return reply({ live_overlay: !liveOff });
@@ -90,7 +103,9 @@ const loading = new Map(); // requests not finished yet
 
 before(async () => {
   server = createServer((request, response) => {
-    const path = normalize(new URL(request.url, 'http://x').pathname).replace(/^[\\/]+/, '') || 'index.html';
+    let { pathname } = new URL(request.url, 'http://x');
+    if (pathname.endsWith('/')) pathname += 'index.html';
+    const path = normalize(pathname).replace(/^[\\/]+/, '');
     try {
       const body = readFileSync(join(SITE, path));
       response.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(body);
@@ -172,7 +187,7 @@ async function until(expression, what, ms = 20000) {
 }
 
 let stubId;
-async function open(query, options = {}) {
+async function open(query, options = {}, path = 'app/') {
   errors = [];
   const data = fixtures(options);
   if (stubId) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: stubId });
@@ -183,7 +198,7 @@ async function open(query, options = {}) {
   await send('Page.navigate', { url: 'about:blank' });
   trouble = []; // after leaving, so the last page's cancelled requests are not counted
   loading.clear();
-  await send('Page.navigate', { url: base + query });
+  await send('Page.navigate', { url: base + path + query });
   await until(options.ready ?? `Boolean(document.getElementById('app') && !document.getElementById('app').hidden)`, 'the page');
   return data;
 }
@@ -193,6 +208,13 @@ const status = () => js(`document.querySelector('.live-status')?.textContent`);
 const statusIs = (text) => until(`document.querySelector('.live-status')?.textContent.startsWith(${JSON.stringify(text)})`, text);
 
 describe('stop page', () => {
+  it('still opens from the old address', async () => {
+    await open('?stop=1', {}, '');
+    assert.equal(await js('location.pathname + location.search'), '/app/?stop=1');
+    assert.equal(await js(`document.querySelector('#stop h2').textContent`), 'Alpha Street');
+    assert.deepEqual(errors, []);
+  });
+
   it('shows live and scheduled times', async () => {
     await open('?stop=1');
     await statusIs('Live from BusOne');
@@ -268,7 +290,7 @@ describe('stop page', () => {
   }
 
   it('has no accessibility violations on the live feed test page', async () => {
-    await open('live-test.html', { ready: `document.getElementById('result')?.textContent.startsWith('PASS') === true` });
+    await open('', { ready: `document.getElementById('result')?.textContent.startsWith('PASS') === true` }, 'live-test.html');
     assert.equal(await js('document.querySelector("h1").textContent'), 'Live feed test');
     await js(AXE);
     const { result } = await send('Runtime.evaluate', {
@@ -277,6 +299,54 @@ describe('stop page', () => {
       returnByValue: true,
     });
     assert.deepEqual(result.value, []);
+  });
+
+  const text = (selector) => js(`document.querySelector(${JSON.stringify(selector)})?.textContent.replace(/\\s+/g, ' ').trim()`);
+  const click = (selector) => js(`document.querySelector(${JSON.stringify(selector)}).click()`);
+
+  it('lists the stops near you', async () => {
+    await open('', { location: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
+    await click('#nearby');
+    await until(`document.querySelector('#choices button') !== null`, 'the list');
+    assert.equal(await text('#choices h2'), 'Stops near you');
+    assert.equal(await text('#choices button'), 'Alpha Street · about 10 m · Towards Port');
+    await click('#choices button');
+    await until(`location.search === '?stop=1'`, 'the stop to open');
+    assert.equal(await text('#choices'), '');
+    assert.deepEqual(errors, []);
+  });
+
+  it('hides and shows the map, and counts the buses on the way', async () => {
+    await open('?stop=1');
+    await until(`document.querySelector('.buses') !== null`, 'the bus count', 40000);
+    assert.equal(await text('.buses'), '1 bus on the way. Show on map');
+    await click('#map-toggle');
+    await until(`getComputedStyle(document.getElementById('map-area')).display === 'none'`, 'the map to hide');
+    assert.equal(await text('#map-toggle'), 'Show map');
+    assert.equal(await text('.buses'), undefined);
+    await click('#map-toggle');
+    await until(`getComputedStyle(document.getElementById('map-area')).display !== 'none'`, 'the map to return');
+    assert.deepEqual(errors, []);
+  });
+
+  it('lets you try again when the timetable will not load', async () => {
+    await open('?stop=1', { timetableDown: true, ready: `document.getElementById('retry') !== null` });
+    assert.equal(await text('#status'), 'The timetable could not be loaded (HTTP 500).');
+    await click('#retry');
+    await until(`document.querySelector('#stop h2') !== null`, 'the stop');
+    assert.equal(await text('#stop h2'), 'Alpha Street');
+  });
+
+  it('lists both sides of a road, four each until asked for more', async () => {
+    await open('?stop=1001', { pair: true });
+    await statusIs('Live from BusOne');
+    const headings = await js(`[...document.querySelectorAll('#stop h2')].map((h) => h.textContent)`);
+    assert.deepEqual(headings, ['Towards Station', 'Towards Port']);
+    const count = () => js(`document.querySelectorAll('#stop section:first-of-type li').length`);
+    assert.equal(await count(), 4);
+    await click('#stop section button');
+    await until(`document.querySelectorAll('#stop section:first-of-type li').length === 6`, 'all six');
+    assert.deepEqual(errors, []);
   });
 
   it('offers a problem report by email', async () => {
