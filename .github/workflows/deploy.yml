@@ -21,8 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # One at a time, or two runs could both try to create the same release.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
