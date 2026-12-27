@@ -36,6 +36,28 @@ jobs:
       - run: npm ci
       - run: npm run test:e2e
 
+  # The site as it would be published. Built here, where there are no secrets, and only uploaded elsewhere.
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      # An ended timetable is reported by the sources workflow; code must still ship.
+      - run: python scripts/build_snapshot.py --allow-expired
+        env:
+          BUSONE_CLIENT: messina-bus-arrivals https://github.com/${{ github.repository }}
+      - run: npm ci && npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist
+          retention-days: 3
+
   rules:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

@@ -45,6 +45,7 @@ jobs:
     with:
       branch: main
       environment: production
+      run-id: ${{ github.run_id }}
     secrets: inherit
     concurrency:
       group: publish
