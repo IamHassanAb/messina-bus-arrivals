@@ -29,6 +29,11 @@ def released(tag: str) -> bool:
     return subprocess.run(["gh", "release", "view", tag], capture_output=True).returncode == 0
 
 
+def tagged(tag: str) -> bool:
+    return bool(subprocess.run(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"],
+                               check=True, capture_output=True, encoding="utf-8", cwd=ROOT).stdout.strip())
+
+
 def version_commit() -> str:
     """So that a later merge, finishing its tests first, cannot take the tag."""
     # -S looks for this number appearing, so moving or reformatting the line does not count.
@@ -46,7 +51,10 @@ def main() -> int:
     if not text:
         print(f"CHANGELOG.md has no section for {wanted}", file=sys.stderr)
         return 1
-    subprocess.run(["gh", "release", "create", tag, "--target", version_commit(),
+    # Name a commit only for a new tag: GitHub answered 403 when one was named for v0.1.1, whose
+    # workflow files differ from main's.
+    where = ["--verify-tag"] if tagged(tag) else ["--target", version_commit()]
+    subprocess.run(["gh", "release", "create", tag, *where,
                     "--title", tag, "--notes-file", "-"], check=True, input=text, encoding="utf-8")
     return 0
 

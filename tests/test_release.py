@@ -44,12 +44,22 @@ class ReleaseTests(unittest.TestCase):
 
     def test_releases_from_the_commit_that_set_the_version(self):
         with mock.patch.object(release, "released", return_value=False), \
+                mock.patch.object(release, "tagged", return_value=False), \
                 mock.patch.object(release, "version_commit", return_value="abc123"), \
                 mock.patch.object(release.subprocess, "run") as run:
             self.assertEqual(release.main(), 0)
         command = run.call_args.args[0]
         self.assertEqual(command[:4], ["gh", "release", "create", f"v{version()}"])
         self.assertEqual(command[command.index("--target") + 1], "abc123")
+
+    def test_names_no_commit_for_an_existing_tag(self):
+        with mock.patch.object(release, "released", return_value=False), \
+                mock.patch.object(release, "tagged", return_value=True), \
+                mock.patch.object(release.subprocess, "run") as run:
+            self.assertEqual(release.main(), 0)
+        command = run.call_args.args[0]
+        self.assertIn("--verify-tag", command)
+        self.assertNotIn("--target", command)
 
     def test_finds_the_version_commit(self):
         with tempfile.TemporaryDirectory() as folder:
