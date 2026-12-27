@@ -180,7 +180,11 @@ async function until(expression, what, ms = 20000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     // A page that moves to another address while being asked cannot answer: ask again.
-    if (await js(expression).catch(() => false)) return;
+    const answer = await js(expression).catch((error) => {
+      if (/navigated|context/i.test(error.message)) return false;
+      throw error;
+    });
+    if (answer) return;
     await sleep(200);
   }
   const notes = [...errors, ...trouble, ...[...loading.values()].map((url) => `still loading: ${url}`)];
