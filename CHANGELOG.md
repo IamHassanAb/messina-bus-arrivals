@@ -3,6 +3,7 @@
 Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## Unreleased
+- From the day after ATM's timetable ends, the page says so, even if a few later dates have been added.
 - Changes now go through pull requests with browser tests, and the data sources are checked daily.
 
 ## 0.1.1 (2026-12-27)

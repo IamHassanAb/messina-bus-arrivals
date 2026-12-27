@@ -1,4 +1,4 @@
-import { nextDepartures, romeNow } from './engine.js';
+import { nextDepartures, romeNow, timetableEnd } from './engine.js';
 import * as feed from './feed.js';
 import { LOOK_BACK, overlay } from './live.js';
 import { approaching, nextBus } from './vehicles.js';
@@ -106,7 +106,11 @@ function render() {
   const { meta } = snapshot;
 
   const warnings = [];
-  if (now.date > meta.valid_to) warnings.push(`The timetable ended on ${meta.valid_to}.`);
+  const ended = timetableEnd(snapshot);
+  if (now.date > ended) {
+    const added = now.date <= meta.valid_to ? ' Only trips added since then are shown.' : '';
+    warnings.push(`ATM's published timetable ended on ${ended}.${added}`);
+  }
   if (meta.provisional) warnings.push('This timetable is provisional: dates were added by BusOne, not published by ATM.');
   byId('warnings').replaceChildren(...warnings.map((text) => element('p', text, 'warning')));
 
@@ -273,7 +277,7 @@ async function load() {
     return option;
   }));
   byId('built').textContent = `Data built ${snapshot.meta.built_at.slice(0, 10)}, `
-    + `timetable valid until ${snapshot.meta.valid_to}.`;
+    + `timetable valid until ${timetableEnd(snapshot)}.`;
   byId('status').textContent = '';
   byId('app').hidden = false;
 

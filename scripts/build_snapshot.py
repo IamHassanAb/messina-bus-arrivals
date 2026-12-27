@@ -140,9 +140,14 @@ def build_snapshot(zip_bytes: bytes, status: dict | None = None,
     }
 
 
+def timetable_end(snapshot: dict) -> str:
+    """The last day of the weekly calendars. Dates added one by one do not extend it."""
+    return max(end for _, _, end in snapshot["calendar"].values())
+
+
 def check_not_expired(snapshot: dict, today: str) -> None:
-    if snapshot["meta"]["valid_to"] < today:
-        raise GateError(f"timetable ended on {snapshot['meta']['valid_to']}")
+    if timetable_end(snapshot) < today:
+        raise GateError(f"timetable ended on {timetable_end(snapshot)}")
 
 
 def main() -> int:

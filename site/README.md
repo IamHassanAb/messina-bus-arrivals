@@ -43,7 +43,7 @@ Exact rules: [ARRIVAL-RULES](../docs/ARRIVAL-RULES.md). Data format: [DATA-CONTR
 | Bus positions unreachable | No buses on the map; times are unaffected |
 | Map library cannot load | No map; search, arrivals and "Near me" still work |
 | Map tiles unreachable | Stops on a blank background |
-| Timetable ended | A warning; only dates still covered are shown |
+| Weekly timetable ended | A warning from the next day; only dates added later are shown |
 | Timetable file cannot load | An error with "Try again" |
 
 A phone clock that is far out makes times wrong and can make live data look stale.

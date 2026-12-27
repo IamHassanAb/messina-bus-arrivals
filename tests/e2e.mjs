@@ -23,10 +23,12 @@ const BROWSERS = [
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A small timetable and live feed around the present moment. */
-function fixtures() {
+function fixtures({ ended = false } = {}) {
   const epoch = Math.floor(Date.now() / 1000);
   const { date, secs } = romeNow(new Date(epoch * 1000));
   const startDate = date.replaceAll('-', '');
+  // Ended: the weekly timetable stopped yesterday, and one later date was added by hand.
+  const lastDay = addDays(date, ended ? -1 : 1);
   return {
     snapshot: {
       format: 1,
@@ -35,8 +37,8 @@ function fixtures() {
       routes: { r: ['8', '', '#c62828', '#ffffff'] },
       trips: { t1: ['r', 'daily', 'Port'], t2: ['r', 'daily', 'Port'] },
       departures: { 1: [[secs + 300, 't1', 2], [secs + 900, 't2', 2]], 2: [[secs + 420, 't1', 3]] },
-      calendar: { daily: ['1111111', addDays(date, -1), addDays(date, 1)] },
-      calendar_dates: {},
+      calendar: { daily: ['1111111', addDays(date, -2), lastDay] },
+      calendar_dates: ended ? { [addDays(date, 1)]: { daily: 1 } } : {},
     },
     updates: {
       header: { timestamp: epoch },
@@ -172,7 +174,7 @@ async function open(query, options = {}) {
   errors = [];
   if (stubId) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: stubId });
   ({ identifier: stubId } = await send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `(${stubNetwork})(${JSON.stringify(fixtures())}, ${JSON.stringify(options)});`,
+    source: `(${stubNetwork})(${JSON.stringify(fixtures(options))}, ${JSON.stringify(options)});`,
   }));
   await send('Network.setBlockedURLs', { urls: options.blocked ?? [] });
   await send('Page.navigate', { url: 'about:blank' });
@@ -226,6 +228,15 @@ describe('stop page', () => {
     await statusIs('Live from BusOne');
     await until(`document.getElementById('map-area').hidden`, 'the map area to go');
     assert.equal((await rows()).length, 2);
+    assert.deepEqual(errors, []);
+  });
+
+  it('says the timetable ended, even with a later date added', async () => {
+    await open('?stop=1', { ended: true });
+    const yesterday = addDays(romeNow().date, -1);
+    const [warning, built] = await js(`[document.getElementById('warnings').textContent, document.getElementById('built').textContent]`);
+    assert.equal(warning, `ATM's published timetable ended on ${yesterday}. Only trips added since then are shown.`);
+    assert.ok(built.endsWith(`timetable valid until ${yesterday}.`), built);
     assert.deepEqual(errors, []);
   });
 
