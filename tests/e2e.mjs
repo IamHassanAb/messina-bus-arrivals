@@ -172,9 +172,10 @@ async function until(expression, what, ms = 20000) {
 let stubId;
 async function open(query, options = {}) {
   errors = [];
+  const data = fixtures(options);
   if (stubId) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: stubId });
   ({ identifier: stubId } = await send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `(${stubNetwork})(${JSON.stringify(fixtures(options))}, ${JSON.stringify(options)});`,
+    source: `(${stubNetwork})(${JSON.stringify(data)}, ${JSON.stringify(options)});`,
   }));
   await send('Network.setBlockedURLs', { urls: options.blocked ?? [] });
   await send('Page.navigate', { url: 'about:blank' });
@@ -182,6 +183,7 @@ async function open(query, options = {}) {
   loading.clear();
   await send('Page.navigate', { url: base + query });
   await until(`Boolean(document.getElementById('app') && !document.getElementById('app').hidden)`, 'the page');
+  return data;
 }
 
 const rows = () => js(`[...document.querySelectorAll('#stop li')].map((row) => row.innerText.replace(/\\s+/g, ' '))`);
@@ -232,8 +234,8 @@ describe('stop page', () => {
   });
 
   it('says the timetable ended, even with a later date added', async () => {
-    await open('?stop=1', { ended: true });
-    const yesterday = addDays(romeNow().date, -1);
+    const { snapshot } = await open('?stop=1', { ended: true });
+    const yesterday = snapshot.calendar.daily[2]; // from the fixture, so midnight cannot split them
     const [warning, built] = await js(`[document.getElementById('warnings').textContent, document.getElementById('built').textContent]`);
     assert.equal(warning, `ATM's published timetable ended on ${yesterday}. Only trips added since then are shown.`);
     assert.ok(built.endsWith(`timetable valid until ${yesterday}.`), built);
