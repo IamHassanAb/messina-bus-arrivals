@@ -81,6 +81,8 @@ let socket;
 let base;
 let send;
 let errors = [];
+let trouble = []; // warnings and failed requests, to explain a timeout
+const loading = new Map(); // requests not finished yet
 
 before(async () => {
   server = createServer((request, response) => {
@@ -118,8 +120,19 @@ before(async () => {
   const waiting = new Map();
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
+    const { method, params } = message;
     if (message.id) waiting.get(message.id)(message);
-    else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description);
+    else if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails.exception?.description);
+    else if (method === 'Runtime.consoleAPICalled' && ['warning', 'error'].includes(params.type)) {
+      trouble.push(params.args.map((arg) => arg.value ?? arg.description).join(' '));
+    } else if (method === 'Network.requestWillBeSent') loading.set(params.requestId, params.request.url);
+    else if (method === 'Network.responseReceived' && params.response.status >= 400) {
+      trouble.push(`HTTP ${params.response.status}: ${params.response.url}`);
+    } else if (method === 'Network.loadingFinished') loading.delete(params.requestId);
+    else if (method === 'Network.loadingFailed') {
+      trouble.push(`failed (${params.errorText || params.blockedReason}): ${loading.get(params.requestId)}`);
+      loading.delete(params.requestId);
+    }
   };
   send = (method, params = {}) => new Promise((resolve, reject) => {
     next += 1;
@@ -150,12 +163,15 @@ async function until(expression, what, ms = 20000) {
     if (await js(expression)) return;
     await sleep(200);
   }
-  assert.fail(`timed out waiting for ${what}`);
+  const notes = [...trouble, ...[...loading.values()].map((url) => `still loading: ${url}`)];
+  assert.fail([`timed out waiting for ${what}`, ...notes].join('\n'));
 }
 
 let stubId;
 async function open(query, options = {}) {
   errors = [];
+  trouble = [];
+  loading.clear();
   if (stubId) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: stubId });
   ({ identifier: stubId } = await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `(${stubNetwork})(${JSON.stringify(fixtures())}, ${JSON.stringify(options)});`,
