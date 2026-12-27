@@ -26,6 +26,7 @@ const stopId = ref(null); // the stop asked for; its partner is shown with it
 const expanded = reactive(new Set());
 const choices = shallowRef(null);
 const map = ref(null);
+const search = ref(null);
 const mapReady = ref(false);
 const mapHidden = ref(false);
 const typing = ref(false);
@@ -95,6 +96,7 @@ async function update() {
 }
 
 function choose(id) {
+  search.value?.cancel();
   stopId.value = id;
   expanded.clear();
   choices.value = null;
@@ -128,8 +130,9 @@ function onLocated({ latitude, longitude }) {
 }
 
 function onTap(hits) {
-  if (hits.length === 1) choose(hits[0].ids[0]);
-  else offer('Which stop?', hits.map((place) => ({ place })));
+  if (hits.length === 1) return choose(hits[0].ids[0]);
+  search.value?.cancel();
+  offer('Which stop?', hits.map((place) => ({ place })));
 }
 
 function onMapReady() {
@@ -183,7 +186,7 @@ onMounted(start);
 
     <section id="app" :hidden="!timetable">
       <template v-if="timetable">
-        <StopSearch :stops="timetable.snapshot.stops" @choose="choose" @located="onLocated" @typing="onTyping" />
+        <StopSearch ref="search" :stops="timetable.snapshot.stops" @choose="choose" @located="onLocated" @typing="onTyping" />
         <NearbyStops :choices="choices" @choose="choose" />
         <div id="warnings">
           <p v-for="warning in board?.warnings" :key="warning" class="warning">{{ warning }}</p>

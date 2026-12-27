@@ -316,6 +316,22 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('ignores a location that arrives after a stop was picked', async () => {
+    await open('');
+    await js(`navigator.geolocation.getCurrentPosition = (found) => {
+      window.arrive = () => found({ coords: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
+    }`);
+    await click('#nearby');
+    assert.equal(await text('#location-note'), 'Finding your location…');
+    await js(`const box = document.getElementById('search'); box.value = '1'; box.dispatchEvent(new Event('input'))`);
+    await until(`location.search === '?stop=1'`, 'the stop to open');
+    await js('window.arrive()');
+    await sleep(300);
+    assert.equal(await text('#choices'), '');
+    assert.equal(await text('#location-note'), '');
+    assert.deepEqual(errors, []);
+  });
+
   it('hides and shows the map, and counts the buses on the way', async () => {
     await open('?stop=1');
     await until(`document.querySelector('.buses') !== null`, 'the bus count', 40000);
@@ -346,6 +362,7 @@ describe('stop page', () => {
     assert.equal(await count(), 4);
     await click('#stop section button');
     await until(`document.querySelectorAll('#stop section:first-of-type li').length === 6`, 'all six');
+    assert.equal(await js(`document.querySelectorAll('#stop section:nth-of-type(2) li').length`), 2);
     assert.deepEqual(errors, []);
   });
 
