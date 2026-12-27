@@ -2,11 +2,9 @@
 // Loaded after the page's words, and only where the browser can draw it.
 import * as THREE from 'three';
 import { bake } from './bake.js';
-import { createKit } from './kit.js';
-import { buildLandmarks } from './landmarks.js';
+import { buildCity } from './city.js';
 import { campus, coast, column, roadX, tower } from './layout.js';
-import { buildTraffic } from './traffic.js';
-import { buildWorld } from './world.js';
+import { createNames, createPlayer } from './player.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -33,41 +31,20 @@ const NAMES = [
 
 /**
  * @param canvas fills the window, behind the page
- * @param labels an element over the canvas for the place names
+ * @param layer an element over the canvas for the place names
  * @param sections () => the page's sections, one for each view
  * @param covered () => elements a place name must not sit on
  */
-export function createHomeScene(canvas, labels, { sections, covered, moving = true }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0, 100, 290);
-  scene.background = new THREE.Color();
-  const camera = new THREE.PerspectiveCamera(40, 1, .5, 700);
-
-  const kit = createKit(scene);
-  const { road } = buildWorld(kit);
-  buildLandmarks(kit);
-  const { rings, buses, placeBus, ferry, sea } = buildTraffic(kit, road);
+export function create(canvas, layer, { sections, covered, moving }) {
+  const { scene, kit, animate } = buildCity();
   bake(scene, kit.movers);
-
-  const names = NAMES.map(([text, at]) => {
-    const element = labels.appendChild(document.createElement('span'));
-    element.textContent = text;
-    element.hidden = true;
-    return { element, at };
-  });
+  const camera = new THREE.PerspectiveCamera(40, 1, .5, 700);
+  const names = createNames(layer, NAMES);
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const system = matchMedia('(prefers-color-scheme: dark)');
   const eye = V(...SHOTS[0].from), target = V(...SHOTS[0].to);
   const wanted = { from: eye.clone(), to: target.clone() };
-  const projected = V(0, 0, 0);
   let past = 0; // 0 at the first section, 1 from the second on
-  let time = 0;
-  let last = performance.now();
-  let request = 0;
-  let dirty = true; // something changed since the last drawing
 
   const narrow = () => canvas.clientWidth <= 720 || canvas.clientHeight > canvas.clientWidth;
 
@@ -96,58 +73,9 @@ export function createHomeScene(canvas, labels, { sections, covered, moving = tr
     camera.setViewOffset(w, h, narrow() ? 0 : -w * .17, narrow() ? h * (-.17 + .39 * past) : 0, w, h);
   }
 
-  function size() {
-    if (!canvas.clientWidth || !canvas.clientHeight) return;
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    changed();
-  }
-
-  function placeNames() {
-    const width = canvas.clientWidth, height = canvas.clientHeight;
-    const blocked = covered().map((element) => element.getBoundingClientRect());
-    for (const { element, at } of names) {
-      projected.copy(at).project(camera);
-      const x = (projected.x + 1) / 2 * width, y = (1 - projected.y) / 2 * height;
-      element.hidden = projected.z > 1 || x < 60 || x > width - 60 || y < 80 || y > height - 8
-        || blocked.some((r) => x + 60 > r.left && x - 60 < r.right && y > r.top && y - 34 < r.bottom);
-      element.style.left = `${x}px`;
-      element.style.top = `${y - 12}px`;
-    }
-  }
-
-  const schedule = () => { request = requestAnimationFrame(frame); };
-
-  /** Something changed, so draw again; restarts the loop if it had stopped. */
-  function changed() {
-    dirty = true;
-    if (request || document.hidden) return;
-    last = performance.now();
-    schedule();
-  }
-
-  function frame(now) {
-    request = 0;
-    const dt = Math.min((now - last) / 1000, .05);
-    last = now;
-
-    aim();
+  function draw(renderer, time, dt, isMoving) {
+    animate(time, dt, isMoving);
     const ease = still.matches ? 1 : 1 - Math.pow(.002, dt);
-    const gliding = eye.distanceToSquared(wanted.from) + target.distanceToSquared(wanted.to) > .001;
-    // Paused and arrived: the picture cannot change, so the loop stops to save the battery.
-    if (!moving && !gliding && !dirty) return;
-    dirty = false;
-
-    if (moving) time += dt;
-    for (const bus of buses) {
-      if (moving) bus.u = (bus.u + dt * .012) % 1;
-      placeBus(bus);
-    }
-    ferry.position.set(32 + Math.sin(time * .09) * 14, -.35 + Math.sin(time * 1.3) * .06, -16);
-    ferry.rotation.y = Math.cos(time * .09) >= 0 ? 0 : Math.PI;
-    sea.position.x = Math.sin(time * .5) * .7;
-    for (const move of kit.moving3d) move(time);
-    rings.forEach((r, i) => r.scale.setScalar(1 + ((time * .5 + i * .17) % 1) * 1.4));
-
     eye.lerp(wanted.from, ease);
     target.lerp(wanted.to, ease);
     frameScene();
@@ -155,52 +83,36 @@ export function createHomeScene(canvas, labels, { sections, covered, moving = tr
     camera.lookAt(target);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
-    placeNames();
-    schedule();
+
+    const blocked = covered().map((element) => element.getBoundingClientRect());
+    names.update(camera, canvas, ({ x, y, width, height }) => {
+      const hidden = x < 60 || x > width - 60 || y < 80 || y > height - 8
+        || blocked.some((r) => x + 60 > r.left && x - 60 < r.right && y > r.top && y - 34 < r.bottom);
+      return hidden ? null : { x, y };
+    });
   }
 
-  // Nothing is drawn while the tab is hidden.
-  function run() {
-    cancelAnimationFrame(request);
-    request = 0;
-    changed();
-  }
-
-  function repaint() {
-    kit.paint();
-    changed();
-  }
-
-  const resized = new ResizeObserver(size);
-  resized.observe(canvas);
-  const themed = new MutationObserver(repaint);
-  themed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  system.addEventListener('change', repaint);
-  addEventListener('scroll', changed, { passive: true });
-  document.addEventListener('visibilitychange', run);
-  document.fonts.ready.then(repaint);
-
-  kit.paint();
-  size();
+  const player = createPlayer(canvas, {
+    kit,
+    moving,
+    draw,
+    settling: () => {
+      aim();
+      return eye.distanceToSquared(wanted.from) + target.distanceToSquared(wanted.to) > .001;
+    },
+  });
+  addEventListener('scroll', player.changed, { passive: true });
+  player.start();
   aim();
   eye.copy(wanted.from);
   target.copy(wanted.to);
-  run();
 
   return {
-    setMoving(value) {
-      moving = value;
-      changed();
-    },
+    setMoving: player.setMoving,
     remove() {
-      cancelAnimationFrame(request);
-      resized.disconnect();
-      themed.disconnect();
-      system.removeEventListener('change', repaint);
-      removeEventListener('scroll', changed);
-      document.removeEventListener('visibilitychange', run);
-      labels.replaceChildren();
-      renderer.dispose();
+      removeEventListener('scroll', player.changed);
+      names.remove();
+      player.remove();
     },
   };
 }

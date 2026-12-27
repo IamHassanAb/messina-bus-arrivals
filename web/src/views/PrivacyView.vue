@@ -1,12 +1,22 @@
 <script setup>
 // Every statement here is about what the built site does; a browser test checks the main ones.
+import MotionButton from '../components/MotionButton.vue';
+import SceneDrawing from '../components/SceneDrawing.vue';
 import SiteFooter from '../components/SiteFooter.vue';
 import SiteHeader from '../components/SiteHeader.vue';
+import { useDrawing } from '../composables/useDrawing.js';
+
+const { drawn, moving } = useDrawing();
 </script>
 
 <template>
-  <SiteHeader current="privacy" />
-  <main class="page">
+  <SiteHeader current="privacy">
+    <MotionButton v-if="drawn" v-model="moving" />
+  </SiteHeader>
+  <main :class="['page', { drawn }]">
+    <div v-if="drawn" class="art" role="img" aria-label="Drawing: a phone and a laptop exchange data with BusOne, OpenFreeMap and the site host. The location pin stays under a dome above the phone.">
+      <SceneDrawing view="privacy" :moving="moving" @failed="drawn = false" />
+    </div>
     <div class="intro">
       <p class="prompt" aria-hidden="true">$ privacy</p>
       <h1>What leaves your phone or laptop</h1>
@@ -23,7 +33,7 @@ import SiteHeader from '../components/SiteHeader.vue';
       </section>
       <section class="tile">
         <h2>The map</h2>
-        <p>OpenFreeMap serves the map images around the area you look at.</p>
+        <p>OpenFreeMap serves the map images around the area you look at, so it can tell roughly where that is.</p>
       </section>
       <section class="tile">
         <h2>The site itself</h2>

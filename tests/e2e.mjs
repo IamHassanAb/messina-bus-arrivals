@@ -556,22 +556,41 @@ describe('stop page', () => {
     await until(`document.getElementById('motion').textContent.trim() === 'Pause motion'`, 'motion to return');
   });
 
-  const wholeWithoutDrawing = async () => {
-    assert.equal(await js(`document.querySelectorAll('main h2').length`), 6);
-    assert.equal(await js(`document.querySelector('canvas#scene, #motion, .drawn')`), null);
+  const wholeWithoutDrawing = async (headings) => {
+    assert.equal(await js(`document.querySelectorAll('main h2, main dt').length`), headings);
+    assert.equal(await js(`document.querySelector('canvas.scene, .art, #motion, .drawn')`), null);
     assert.deepEqual(errors, []);
   };
+  // the path, the drawing's file, and how many cards and tiles the page's words have
+  const DRAWN = [['', 'homeScene', 6], ['contact/', 'contactScene', 5], ['privacy/', 'privacyScene', 6]];
 
-  it('is a complete Home page where the browser cannot draw', async () => {
-    await openHome({ before: 'HTMLCanvasElement.prototype.getContext = () => null;' });
-    await wholeWithoutDrawing();
-  });
+  for (const [path] of DRAWN.slice(1)) {
+    it(`draws on the ${path.slice(0, -1)} page, in a box with a description`, async () => {
+      await open('', { ready: loaded, before: countDraws }, path);
+      await until('window.draws > 0', 'the drawing', 40000);
+      assert.ok(await drawsIn(1000) > 0, 'moving');
+      assert.match(await js(`document.querySelector('.art[role="img"]').getAttribute('aria-label')`), /^Drawing: /);
+      await until(`document.querySelector('.scene-names span:not([hidden])') !== null`, 'a name on the drawing');
+      await click('#motion');
+      await sleep(500);
+      assert.equal(await drawsIn(1000), 0, 'paused');
+      assert.deepEqual(errors, []);
+    });
+  }
 
-  it('is a complete Home page when the drawing will not load', async () => {
-    await openHome({ blocked: ['*/assets/homeScene-*'] });
-    await until(`document.querySelector('canvas#scene') === null`, 'the drawing to be left out');
-    await wholeWithoutDrawing();
-  });
+  for (const [path, file, headings] of DRAWN) {
+    const name = path.slice(0, -1) || 'home';
+    it(`has a complete ${name} page where the browser cannot draw`, async () => {
+      await open('', { ready: loaded, before: 'HTMLCanvasElement.prototype.getContext = () => null;' }, path);
+      await wholeWithoutDrawing(headings);
+    });
+
+    it(`has a complete ${name} page when the drawing will not load`, async () => {
+      await open('', { ready: loaded, blocked: [`*/assets/${file}-*`] }, path);
+      await until(`document.querySelector('canvas.scene') === null`, 'the drawing to be left out');
+      await wholeWithoutDrawing(headings);
+    });
+  }
 
   // What the Privacy page says, checked against the built site.
   it('asks nothing of other servers beyond BusOne and the map, and keeps no cookies', async () => {
