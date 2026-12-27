@@ -15,9 +15,9 @@ LONGEST = 100
 
 
 def changes_the_app(path: str) -> bool:
-    if path == "scripts/build_snapshot.py":
+    if path in ("scripts/build_snapshot.py", "vite.config.js"):
         return True
-    return path.startswith("site/") and path != "site/README.md" and not path.startswith("site/data/")
+    return path.startswith("web/") and path != "web/README.md" and not path.startswith("web/public/data/")
 
 
 def problems(subjects: list[str], files: list[str]) -> list[str]:

@@ -31,10 +31,10 @@ When a change is done, how feedback is handled and how to undo a release: [STAND
 ## Tests
 ```
 python -m unittest discover -s tests -v   # rules, timetable, live times
-node --test tests/e2e.mjs                 # the page in Chrome or Edge
+npm run test:e2e                          # the built page in Chrome or Edge
 python scripts/check_sources.py           # the real services; reads each once
 ```
-Python 3.11 and Node 22; no packages to install. Add a test with every fix and feature.
+Python 3.11 and Node 22; run `npm ci` once. Add a test with every fix and feature.
 
 ## What runs on GitHub
 | Workflow | When | Does |
@@ -42,6 +42,6 @@ Python 3.11 and Node 22; no packages to install. Add a test with every fix and f
 | `ci` | Pull requests | Lint, unit and browser tests, commit and changelog rules |
 | `deploy` | Merge to `main`, and daily | The same tests; releases a new version; publishes and checks the site |
 | `security` | Pull requests, merges and weekly | Scans the code with CodeQL |
-| `sources` | Daily | Fails if the timetable ended, BusOne's data changed shape or the map library no longer matches |
+| `sources` | Daily | Fails if the timetable ended, BusOne's data changed shape or a map style is gone |
 
 Releases: [VERSIONING](docs/VERSIONING.md).

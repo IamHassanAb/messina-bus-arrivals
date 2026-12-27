@@ -1,8 +1,8 @@
-import { nextDepartures, romeNow, timetableEnd } from './engine.js';
-import * as feed from './feed.js';
-import { LOOK_BACK, overlay } from './live.js';
-import { approaching, nextBus } from './vehicles.js';
-import { describeStops, groupStops, nearestPlaces } from './places.js';
+import { nextDepartures, romeNow, timetableEnd } from '../lib/engine.js';
+import * as feed from '../lib/feed.js';
+import { LOOK_BACK, overlay } from '../lib/live.js';
+import { approaching, nextBus } from '../lib/vehicles.js';
+import { describeStops, groupStops, nearestPlaces } from '../lib/places.js';
 
 const byId = (id) => document.getElementById(id);
 const SHOWN_PER_SIDE = 4; // when both sides of a road are listed
@@ -217,7 +217,7 @@ function locate() {
 async function showMap() {
   byId('map-area').hidden = false; // the map needs a size before it is created
   try {
-    const { createStopMap } = await import('./map.js');
+    const { createStopMap } = await import('../map/stopMap.js');
     stopMap = await createStopMap(byId('map'), places, {
       start: stopId ? placeOf.get(stopId) : null,
       onTap(hits) {
@@ -259,7 +259,7 @@ async function load() {
   byId('retry').hidden = true;
   byId('status').textContent = 'Loading the timetable…';
   try {
-    const response = await fetch('data/snapshot.json', { cache: 'no-cache' });
+    const response = await fetch(`${import.meta.env.BASE_URL}data/snapshot.json`, { cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     snapshot = await response.json();
     if (snapshot.format !== 1) throw new Error('unknown data format');

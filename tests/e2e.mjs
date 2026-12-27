@@ -1,6 +1,6 @@
-// The real page in a real browser: node --test tests/e2e.mjs
+// The built page in a real browser: npm run test:e2e
 // Timetable and BusOne are stubbed, so results don't depend on the time of day or on their servers.
-// The map library itself comes from jsDelivr. Needs Chrome or Edge (or set CHROME_BIN); no packages.
+// Needs `npm ci`, and Chrome or Edge (or set CHROME_BIN).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -9,9 +9,10 @@ import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { addDays, romeNow } from '../site/engine.js';
+import { addDays, romeNow } from '../web/src/lib/engine.js';
 
-const SITE = fileURLToPath(new URL('../site/', import.meta.url));
+const SITE = fileURLToPath(new URL('../dist/', import.meta.url));
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const BROWSERS = [
   process.env.CHROME_BIN,
@@ -226,7 +227,7 @@ describe('stop page', () => {
   });
 
   it('works without the map library', async () => {
-    await open('?stop=1', { blocked: ['*cdn.jsdelivr.net*'] });
+    await open('?stop=1', { blocked: ['*/assets/stopMap-*'] });
     await statusIs('Live from BusOne');
     await until(`document.getElementById('map-area').hidden`, 'the map area to go');
     assert.equal((await rows()).length, 2);
@@ -240,6 +241,12 @@ describe('stop page', () => {
     assert.equal(warning, `ATM's published timetable ended on ${yesterday}. Only trips added since then are shown.`);
     assert.ok(built.endsWith(`timetable valid until ${yesterday}.`), built);
     assert.deepEqual(errors, []);
+  });
+
+  it('shows the version from package.json', async () => {
+    await open('');
+    const footer = await js(`document.querySelector('footer').textContent`);
+    assert.ok(footer.includes(`Version ${version}.`), footer);
   });
 
   it('offers a problem report by email', async () => {

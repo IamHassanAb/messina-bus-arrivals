@@ -11,7 +11,7 @@ let enabled = null;
 /** `config.json` is the kill switch: {"live_overlay": false} stops all BusOne requests. */
 async function liveEnabled() {
   try {
-    const response = await fetch('data/config.json', { cache: 'no-store' });
+    const response = await fetch(`${import.meta.env.BASE_URL}data/config.json`, { cache: 'no-store' });
     return response.ok ? (await response.json()).live_overlay !== false : true;
   } catch {
     return true;

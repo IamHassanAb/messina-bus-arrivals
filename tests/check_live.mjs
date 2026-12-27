@@ -1,7 +1,7 @@
-// Checks site/live.js against docs/ARRIVAL-RULES.md with a made-up feed.
+// Checks web/src/lib/live.js against docs/ARRIVAL-RULES.md with a made-up feed.
 import assert from 'node:assert/strict';
-import { indexFeed, overlay } from '../site/live.js';
-import { approaching, nextBus } from '../site/vehicles.js';
+import { indexFeed, overlay } from '../web/src/lib/live.js';
+import { approaching, nextBus } from '../web/src/lib/vehicles.js';
 
 const now = { date: '2026-12-27', secs: 36000 }; // 10:00
 const epoch = 1_000_000;
