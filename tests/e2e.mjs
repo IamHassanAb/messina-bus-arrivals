@@ -179,7 +179,8 @@ const js = async (expression) => (await send('Runtime.evaluate', { expression, r
 async function until(expression, what, ms = 20000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
-    if (await js(expression)) return;
+    // A page that moves to another address while being asked cannot answer: ask again.
+    if (await js(expression).catch(() => false)) return;
     await sleep(200);
   }
   const notes = [...errors, ...trouble, ...[...loading.values()].map((url) => `still loading: ${url}`)];
