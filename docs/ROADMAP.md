@@ -25,7 +25,8 @@ The calendars end on 31 Dec 2026. BusOne has added only 2 Jan, for line 34, mark
 - Two builds on one site: Home, Contact and Privacy at `/`; the bus app at `/app/`.
 - The look follows the owner's portfolio: cream and plum, terracotta and sage, Fraunces with JetBrains Mono, light and dark. Fonts are served from the site.
 - Home has a line drawing of the Strait; it becomes a three.js scene that loads after the text and stays still when motion is turned off.
-- Publish on GitHub Pages; set the repository variable `DEPLOY_PAGES` to `true`. The daily build also runs Vite.
+- Publish on Cloudflare Pages (decision 031), with a preview link on every pull request. The daily build also runs Vite.
+- Add the checks listed as not in place yet in [STANDARDS](STANDARDS.md).
 - Check on a real Android phone and an iPhone: tapping paired stops, reading in sunlight, `site/live-test.html`.
 
 Done when: every page is online and the bus app does all that 0.1 did.
