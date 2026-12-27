@@ -56,7 +56,7 @@ Set `{"live_overlay": false}` in `public/data/config.json` and deploy. Pages ope
 1. Fork the repository.
 2. In Cloudflare, create an API token with the one permission *Account · Cloudflare Pages · Edit*.
 3. In the fork's settings, add the Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the Actions variable `DEPLOY_SITE` with the value `true`. Change `PROJECT` in `.github/workflows/publish.yml` if the name is taken.
-4. Enable the workflows. `deploy` tests, builds the timetable and publishes, on every change to `main` and once a day. `preview` makes a copy for each pull request from a branch of your repository.
+4. Enable the workflows. `deploy` tests, builds the timetable and publishes, on every change to `main` and once a day. `preview` makes a copy for each pull request from a branch of your repository, once its checks pass.
 
 Publishing with these workflows has not been tried yet.
 

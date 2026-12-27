@@ -37,7 +37,7 @@ Status: draft v0.1 · 2026-12-27 · What the build job publishes and how the bro
 - `calendar`: weekday flags Monday to Sunday, start, end.
 - `calendar_dates`: 1 adds the service on that date, 2 removes it.
 
-GitHub Pages is expected to compress the file in transit. The first build (27 Dec 2026) was 1.96 MB, or 0.56 MB compressed.
+The host, Cloudflare Pages, is expected to compress the file in transit. The first build (27 Dec 2026) was 1.96 MB, or 0.56 MB compressed.
 
 ## Live feed
 

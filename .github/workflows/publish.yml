@@ -1,6 +1,7 @@
 name: publish
 
-# Builds the site and puts it on Cloudflare Pages. Used by `deploy` (main) and `preview` (pull requests).
+# Puts the site built by `ci` on Cloudflare Pages. Used by `deploy` (main) and `preview` (pull requests).
+# It holds the secrets, so it checks out no code and runs nothing from the repository.
 on:
   workflow_call:
     inputs:
@@ -11,8 +12,17 @@ on:
       environment:
         type: string
         required: true
+      run-id:
+        description: the run whose build is uploaded
+        type: string
+        required: true
+    outputs:
+      url:
+        description: where it was published; empty if it was not
+        value: ${{ jobs.upload.outputs.url }}
 
 permissions:
+  actions: read
   contents: read
 
 env:
@@ -20,44 +30,40 @@ env:
   WRANGLER: wrangler@4.177.0
 
 jobs:
-  site:
+  upload:
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.environment }}
       url: ${{ steps.upload.outputs.url }}
+    outputs:
+      url: ${{ steps.upload.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Are the Cloudflare secrets set?
         id: secrets
-        env:
-          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [ -n "$TOKEN" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
-          else echo "::notice::Nothing published: the CLOUDFLARE_API_TOKEN secret is not set."; fi
-      - uses: actions/checkout@v7
-        if: steps.secrets.outputs.ready
-      - uses: actions/setup-python@v7
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing published: set both the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets."
+          fi
+      - uses: actions/download-artifact@v8
         if: steps.secrets.outputs.ready
         with:
-          python-version: "3.11"
+          name: site
+          path: dist
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}
       - uses: actions/setup-node@v7
         if: steps.secrets.outputs.ready
         with:
           node-version: "22"
-          cache: npm
-      # An ended timetable is reported by the sources workflow; code must still ship.
-      - if: steps.secrets.outputs.ready
-        run: python scripts/build_snapshot.py --allow-expired
-        env:
-          BUSONE_CLIENT: messina-bus-arrivals https://github.com/${{ github.repository }}
-      - if: steps.secrets.outputs.ready
-        run: npm ci && npm run build
-      # The token is given only to the steps that talk to Cloudflare, not to the build.
       - name: Upload
         id: upload
         if: steps.secrets.outputs.ready
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           BRANCH: ${{ inputs.branch }}
         run: |
           set -o pipefail
