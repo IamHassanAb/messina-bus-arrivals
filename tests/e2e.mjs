@@ -184,7 +184,7 @@ async function open(query, options = {}) {
   trouble = []; // after leaving, so the last page's cancelled requests are not counted
   loading.clear();
   await send('Page.navigate', { url: base + query });
-  await until(`Boolean(document.getElementById('app') && !document.getElementById('app').hidden)`, 'the page');
+  await until(options.ready ?? `Boolean(document.getElementById('app') && !document.getElementById('app').hidden)`, 'the page');
   return data;
 }
 
@@ -268,7 +268,8 @@ describe('stop page', () => {
   }
 
   it('has no accessibility violations on the live feed test page', async () => {
-    await open('', { ready: `document.getElementById('result').textContent.startsWith('PASS')` }, 'live-test.html');
+    await open('live-test.html', { ready: `document.getElementById('result')?.textContent.startsWith('PASS') === true` });
+    assert.equal(await js('document.querySelector("h1").textContent'), 'Live feed test');
     await js(AXE);
     const { result } = await send('Runtime.evaluate', {
       expression: `axe.run().then(({ violations }) => violations.map((v) => v.id))`,
