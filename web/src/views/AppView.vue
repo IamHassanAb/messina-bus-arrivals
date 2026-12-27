@@ -9,6 +9,7 @@ import SiteHeader from '../components/SiteHeader.vue';
 import StopMap from '../components/StopMap.vue';
 import StopSearch from '../components/StopSearch.vue';
 import { useClock } from '../composables/useClock.js';
+import { useTheme } from '../composables/useTheme.js';
 import { useTimetable } from '../composables/useTimetable.js';
 import { arrivalsAt, warnings } from '../lib/board.js';
 import { romeNow, timetableEnd } from '../lib/engine.js';
@@ -19,8 +20,10 @@ import { approaching, nextBus } from '../lib/vehicles.js';
 
 const SHOWN_PER_SIDE = 4; // when both sides of a road are listed
 const SHOWN_ALONE = 8;
+const CLOSE_BY = 3;
 
 const { timetable, problem, load } = useTimetable();
+const { dark, toggle: toggleTheme } = useTheme();
 const { now, tick } = useClock(() => update());
 const stopId = ref(null); // the stop asked for; its partner is shown with it
 const expanded = reactive(new Set());
@@ -110,8 +113,14 @@ function choose(id) {
 
 /** A list of places to pick from, with their distance if known. */
 async function offer(title, found) {
+  choices.value = listOf(title, found);
+  await nextTick();
+  document.getElementById('choices').scrollIntoView({ block: 'nearest' });
+}
+
+function listOf(title, found) {
   const { snapshot, describe } = timetable.value;
-  choices.value = {
+  return {
     title,
     entries: found.map(({ place, distance }) => {
       const [first] = place.ids;
@@ -120,9 +129,16 @@ async function offer(title, found) {
       return { id: first, text: text.join(' · ') };
     }),
   };
-  await nextTick();
-  document.getElementById('choices').scrollIntoView({ block: 'nearest' });
 }
+
+/** The places nearest the chosen stop, itself left out. */
+const closeBy = computed(() => {
+  if (!timetable.value || !stopId.value) return null;
+  const chosen = placeOf(stopId.value);
+  const found = nearestPlaces(timetable.value.places, chosen.lat, chosen.lon, CLOSE_BY + 1)
+    .filter(({ place }) => place !== chosen).slice(0, CLOSE_BY);
+  return found.length ? listOf('Stops close by', found) : null;
+});
 
 function onLocated({ latitude, longitude }) {
   map.value?.showUser(latitude, longitude);
@@ -157,6 +173,7 @@ async function onTyping(active) {
   if (!active) map.value?.resize();
 }
 
+watch(dark, () => { mapReady.value = false; }); // the new map says when it is ready
 watch(mapHidden, (hidden) => document.body.classList.toggle('map-collapsed', hidden));
 watch(typing, (active) => document.body.classList.toggle('typing', active));
 
@@ -173,10 +190,11 @@ onMounted(start);
 </script>
 
 <template>
-  <SiteHeader :toggle="mapReady" :map-hidden="mapHidden" @toggle-map="toggleMap" />
+  <SiteHeader :toggle="mapReady" :map-hidden="mapHidden" :dark="dark" @toggle-map="toggleMap" @toggle-theme="toggleTheme" />
 
+  <!-- The map takes its colours when it is made, so a change of theme makes it again. -->
   <StopMap
-    v-if="timetable" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null"
+    v-if="timetable" :key="dark" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null" :dark="dark"
     @tap="onTap" @ready="onMapReady"
   />
 
@@ -187,7 +205,7 @@ onMounted(start);
     <section id="app" :hidden="!timetable">
       <template v-if="timetable">
         <StopSearch ref="search" :stops="timetable.snapshot.stops" @choose="choose" @located="onLocated" @typing="onTyping" />
-        <NearbyStops :choices="choices" @choose="choose" />
+        <NearbyStops id="choices" :choices="choices" @choose="choose" />
         <div id="warnings">
           <p v-for="warning in board?.warnings" :key="warning" class="warning">{{ warning }}</p>
         </div>
@@ -203,6 +221,7 @@ onMounted(start);
             />
           </template>
         </div>
+        <NearbyStops id="close-by" :choices="closeBy" @choose="choose" />
         <p id="built">{{ built }}</p>
       </template>
     </section>

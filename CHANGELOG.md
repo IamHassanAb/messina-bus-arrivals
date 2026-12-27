@@ -8,6 +8,7 @@ Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 - Screen readers find the map as a named region.
 - A location that arrives after you have picked a stop no longer brings back the stops near you.
 - The app is rebuilt with Vue and lives at `/app/`. It works as before, and old `?stop=` links still open.
+- A new look, with a light/dark switch. On a laptop the map sits beside the arrivals, and each stop lists the stops close by.
 
 ## 0.1.2 (2026-12-27)
 - From the day after ATM's timetable ends, the page says so, even if a few later dates have been added.

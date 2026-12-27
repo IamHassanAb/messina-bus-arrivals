@@ -23,7 +23,7 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 | `src/views/AppView.vue` | Connects the parts |
 | `src/components/` | Header, search, nearby list, live status, departures, map, footer |
 | `src/composables/` | Loading the timetable; the clock that refreshes the page |
-| `src/styles/base.css` | Styles |
+| `src/styles/tokens.css`, `base.css` | Colours, fonts and layout |
 | `src/lib/board.js`, `format.js` | What a stop's board says |
 | `src/lib/engine.js` | Scheduled departures from the timetable |
 | `src/lib/live.js` | Lays live predictions over them |

@@ -1,0 +1,23 @@
+/* The look of portfolio.hassanab.com: cream and plum, terracotta and sage. */
+@import '@fontsource/fraunces/latin-600.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-600.css';
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6ecdf, #2b2235);
+  --ink: light-dark(#2b2235, #f0e6d6);
+  --muted: light-dark(#5d545f, #b4aca8);
+  --line: light-dark(#d5cabd, #453a4c);
+  --card: light-dark(#fffaf3, #382d3e);
+  --warm: light-dark(#9d4a2a, #e3ae87);
+  --sage: light-dark(#3e6a53, #9ac1ab);
+  --soft: light-dark(#b3a69c, #6d6176);
+  --warm-solid: #d98c6d;
+  --on-warm: #241b2b;
+  --display: Fraunces, Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+}
+/* Set by the light/dark switch; without it the device decides. */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
