@@ -6,7 +6,7 @@ Status: agreed, 2026-12-27. Each step below is one pull request, built as writte
 - Home, the bus app, Contact and Privacy work and look right on phones, tablets, laptops and large screens.
 - The bus app does everything 0.1 does (checklist below).
 - Home, Contact and Privacy have their 3D scenes, and each page is complete without them.
-- Every pull request gets a preview link, and the site can be published from `main`.
+- Every pull request from a branch of this repository gets a preview link, and the site can be published from `main`. Forks and Dependabot get the checks but no preview, because GitHub keeps the secrets from them.
 
 ## Not in 0.2.0
 Installing as an app, offline use and favourites (0.3.0). The backend (0.4.0). So the pages must not promise any of these yet: the design's "Works when the signal drops" and "Put it on your home screen" texts wait for 0.3.0. Their two camera views stay, with a short line that is true in 0.2.0 and a button to the bus app.
@@ -50,7 +50,7 @@ web/
     styles/             tokens.css base.css
 vite.config.js          root web/, output dist/, one input per HTML file
 ```
-The modules in `lib/` move without changes to their logic. The one edit: `feed.js` must find `data/config.json` from any page, so it uses Vite's base address.
+The modules in `lib/` move without changes to their logic. The one edit: `/app/` must not look for data under `/app/data/`, so both `data/snapshot.json` and `data/config.json` are fetched from Vite's base address.
 
 ## Screens
 | | Phone | Tablet held upright | Tablet sideways, laptop | 1700 px and wider |
@@ -78,7 +78,7 @@ On every page: nothing scrolls sideways at 320 px, controls are at least 44 px h
 - [ ] Buses on the way: count, "Show on map", and the next one framed once
 - [ ] Warnings for an ended or provisional timetable; the "Data built" line
 - [ ] Hide and show the map; the map steps aside while typing on a phone; "Zoom in to see stops"
-- [ ] Refreshes every 10 s, pauses when the tab is hidden
+- [ ] Redraws every 10 s and fetches live data every 30 s; both pause when the tab is hidden
 - [ ] "Try again" if the timetable fails; arrivals work if the map fails
 - [ ] Credits, version and "Report a problem"
 
@@ -95,7 +95,7 @@ New, from the mock-up: "Stops close by" under the arrivals.
 ## Contact and Privacy: the 3D drawings
 - Each has one fixed view in a box of its own. Only the moving parts move; "Pause motion" and reduced motion stop them.
 - **Contact:** letters fly from a post box on the quay to the Madonna of the Letter, Messina's patron, on her column in the harbour. It is the Home scene seen from one spot.
-- **Privacy:** a phone and a laptop exchange data with BusOne, OpenFreeMap and the site host. The location pin sits under a dome, marked "GPS position: not sent".
+- **Privacy:** a phone and a laptop exchange data with BusOne, OpenFreeMap and the site host. The location pin sits under a dome, marked "GPS position: not sent". "Near me" centres the map on the user, so the OpenFreeMap name and the words both say that the map images it serves show roughly where that is.
 - The Privacy drawing may show only what the app really does. A change to what the app calls or sends (such as the 0.4.0 backend) updates the drawing and the words in the same pull request.
 - Each drawing has a text description for screen readers, and the words on the page say everything the drawing does. Without WebGL the box is not shown.
 - In small boxes the names shorten, so they don't cover the drawing.
@@ -117,10 +117,10 @@ The required checks keep their names (`test`, `browser`, `rules`), so branch pro
 Each is a branch and a pull request, merged before the next starts. Claude asks before the first commit of each; merging is the owner's.
 
 1. **`docs/plan-0.2.0`**: this plan and the roadmap.
-2. **`build/vite`**: move `site/` to `web/`, build with Vite, no visible change. Also update `ci.yml`, `.gitignore`, `dependabot.yml`, `check_change.py` and its test, `check_sources.py`, the version test (the footer takes the number from `package.json`), README and VERSIONING. *Done when the 8 browser tests pass against `dist/`.*
-3. **`ci/cloudflare`**: preview link on pull requests and publishing from `main`, both skipped until the secrets exist; publishing stays off until a repository variable is set. Remove the GitHub Pages job. *Needs the owner: a free Cloudflare account, and two secrets added in GitHub's settings.* Later steps don't wait for this.
+2. **`build/vite`**: move `site/` to `web/`, build with Vite, no visible change. Everything that names `site/` changes with it: the output path in `build_snapshot.py`, the tests, `check_change.py`, `check_sources.py`, `ci.yml`, `deploy.yml` (which then publishes `dist/`), `.gitignore` and the documents. The footer takes the version from `package.json`, and Dependabot starts watching npm. *Done when the 8 browser tests pass against `dist/` and nothing still points into `site/`.*
+3. **`ci/cloudflare`**: preview links on pull requests, and publishing from `main` and on the daily run, so the timetable stays fresh. Both are skipped until the secrets exist; publishing stays off until a repository variable is set. The GitHub Pages job goes once Cloudflare is publishing. *Needs the owner: a free Cloudflare account, two secrets added in GitHub's settings, `bus.hassanab.com` added to the Pages project and its DNS record.* Later steps don't wait for this.
 4. **`ci/quality`**: lint, coverage, accessibility and size checks.
-5. **`refactor/vue-app`**: the bus app in Vue at `/app/`, same look. `/` and `/?stop=…` go to it. *Done when the checklist above is ticked.*
+5. **`refactor/vue-app`**: the bus app in Vue at `/app/`, same look. Until step 7 adds Home, `/` goes to `/app/`. `/?stop=…` goes to `/app/?stop=…` then and afterwards, so old links keep working. *Done when the checklist above is ticked.*
 6. **`feat/theme-and-layout`**: colours, fonts, header, footer, theme switch; the laptop layout and "Stops close by"; screen-size tests.
 7. **`feat/pages`**: Contact, Privacy and Home with words only. Privacy is checked against what the built site really calls and stores.
 8. **`feat/home-scene`**: the Home scene, ported from the mock-up.
