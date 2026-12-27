@@ -36,7 +36,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 026 | The map shows only the buses still on their way to the chosen stop, from BusOne's vehicle positions | Accepted 2026-12-27 | Answers "where is my bus" without covering the map; a bus that reports no stop is left out |
 | 027 | A private trial may show the Smart Pole beside BusOne, from a local server kept out of the repository | Accepted 2026-12-27 | To learn how often the two differ before asking ATM. Decision 002 still governs the public site |
 | 028 | Vue with Vite for the page and FastAPI for a backend; the backend only adds extras, and arrivals never wait for it. Extends 022 | Accepted 2026-12-27 | Synced favourites, lateness records and the pole comparison need a server; a free one sleeps and takes about a minute to wake |
-| 029 | Semantic Versioning; the current version is 0.1.0 and 1.0.0 is the public launch ([VERSIONING](VERSIONING.md)) | Accepted 2026-12-27 | One clear rule for what each release may change |
+| 029 | Semantic Versioning, starting at 0.1.0; 1.0.0 is the public launch ([VERSIONING](VERSIONING.md)) | Accepted 2026-12-27 | One clear rule for what each release may change |
 | 030 | Changes reach `main` only by pull request, with Conventional Commits and passing checks; the sources are checked daily ([CONTRIBUTING](../CONTRIBUTING.md)) | Accepted 2026-12-27 | A review habit, and a change in BusOne, the timetable or the map library is noticed within a day |
 | 031 | Host on Cloudflare Pages from 0.2.0, not GitHub Pages | Accepted 2026-12-27 | A preview link for every pull request serves as staging, and an earlier deployment can be restored from its dashboard. Changes the host in 022 |
 
