@@ -41,6 +41,11 @@ jobs:
     needs: ci
     # Off until the repository variable DEPLOY_SITE is set to true.
     if: vars.DEPLOY_SITE == 'true' && github.ref == 'refs/heads/main'
+    # A called workflow can use no more than its caller grants, and GitHub refuses
+    # to start the whole run if it asks for more.
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/publish.yml
     with:
       branch: main
