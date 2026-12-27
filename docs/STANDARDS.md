@@ -13,7 +13,7 @@ Every change, however small, takes the path in [CONTRIBUTING](../CONTRIBUTING.md
 ## Feedback
 **From review.** Sourcery comments on the pull request. Fixes go on the same branch as new commits, so the discussion stays readable.
 
-**From users.** GitHub has forms for a wrong time, a fault or an idea. The app gets a "Report a problem" email link after 0.1.2, for users without a GitHub account.
+**From users.** GitHub has forms for a wrong time, a fault or an idea. The footer of the app has a "Report a problem" email link, for users without a GitHub account.
 1. Try to reproduce it.
 2. Open an issue. Issues are public, so a report that came by email is rewritten without the sender's name or address.
 3. Fix it through a pull request that says `Fixes #number`.
