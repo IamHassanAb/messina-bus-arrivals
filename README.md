@@ -1,8 +1,8 @@
 # messina-bus-arrivals (working name)
 
-A web app for ATM Messina bus stops: pick a stop, see the timetable and live arrivals. A static site on GitHub Pages with no backend: a daily build produces the data and the browser does the rest. Version 0.1.0, an early stage: the map, scheduled times, live times and buses work locally; nothing is deployed. Next: [ROADMAP](docs/ROADMAP.md). How the site works: [site/README](site/README.md).
+A web app for ATM Messina bus stops: pick a stop, see the timetable and live arrivals. A static site on GitHub Pages with no backend: a daily build produces the data and the browser does the rest. Version 0.1.1, an early stage: the map, scheduled times, live times and buses work locally; nothing is deployed. Next: [ROADMAP](docs/ROADMAP.md). How the site works: [site/README](site/README.md).
 
-Run best-effort by one person; a licence has not been chosen yet: no support or uptime promises, and anyone is welcome to run their own copy.
+Open source ([MIT](LICENSE)) and run best-effort by one person: no support or uptime promises, and anyone is welcome to run their own copy.
 
 ## Run it locally
 Needs Python 3.11 and, for the tests, Node 22. No packages to install.
@@ -33,3 +33,6 @@ Tests: `python -m unittest discover -s tests -v`. To compare the browser engine 
 | [background/](docs/background/) | Dated snapshots of the validation work |
 
 Rule: the architecture document holds architecture only. Anything else goes in its own file.
+
+## Licence and credits
+The code is under the [MIT licence](LICENSE). The licence does not cover the timetable, live data or map, which belong to their sources and have their own terms: see [credits](site/README.md#credits). This is not an official ATM app.

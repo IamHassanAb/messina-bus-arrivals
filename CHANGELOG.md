@@ -2,6 +2,10 @@
 
 Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 
+## 0.1.1 (2026-12-27)
+- The code is under the MIT licence.
+- The page footer gives fuller credits, links the source code and says this is not an official ATM app.
+
 ## 0.1.0 (2026-12-27)
 First version. It runs locally and is not deployed.
 

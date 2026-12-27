@@ -50,7 +50,7 @@ Done when: a favourite added on one phone appears on another, and the app works 
 ## 1.0.0: public launch
 - Accuracy checked at morning peak, evening, Sunday and holidays.
 - Reuse questions to ATM and BusOne answered; credits shown.
-- Code licence chosen. Troubleshooting page written.
+- Troubleshooting page written.
 
 ## Not given a number
 - **Smart Pole comparison in the app.** Waits for ATM's permission; it goes into the next MINOR version after a yes. Until then it is a private local trial (decision 027).
