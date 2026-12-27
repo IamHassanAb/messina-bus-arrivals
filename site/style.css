@@ -1,0 +1,47 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 32rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.1rem; }
+label { display: block; margin-bottom: .25rem; }
+input { box-sizing: border-box; width: 100%; font-size: 1rem; padding: .6rem; }
+button { font-size: 1rem; padding: .6rem 1rem; }
+ol { list-style: none; padding: 0; }
+li { display: flex; gap: .75rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid #8884; }
+.route { min-width: 3.5rem; text-align: center; padding: .2rem .4rem; border-radius: .3rem; border: 1px solid #8886; font-weight: 700; }
+.headsign { flex: 1; }
+.time { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.time small { display: block; font-size: .75rem; font-weight: 400; }
+.time .live { color: light-dark(#0b6b2f, #6fdc8c); font-weight: 700; }
+.time .timetabled { opacity: .7; }
+.live-status { font-size: .85rem; margin: .5rem 0 0; }
+.buses { font-size: .85rem; margin: .25rem 0 0; }
+.buses button { font-size: .85rem; padding: .35rem .6rem; }
+button.bus { min-width: 2.2rem; padding: .2rem .45rem; font: 700 .8rem system-ui, sans-serif; border: 2px solid #fff; border-radius: 1rem; box-shadow: 0 1px 4px #0008; cursor: pointer; }
+button.bus i { position: absolute; left: 50%; top: 50%; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 9px solid; }
+.maplibregl-popup-content { color: #111; }
+.warning { border: 1px solid #c80; border-radius: .3rem; padding: .5rem; }
+footer, #built { font-size: .85rem; opacity: .75; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+.find { display: flex; gap: .5rem; }
+.find input { flex: 1; min-width: 0; }
+.find button { flex: none; }
+#location-note:empty { display: none; }
+#stop h2 { margin: .75rem 0 .25rem; }
+#stop ol { margin: .25rem 0; }
+#choices li { padding: .25rem 0; }
+#choices ul { list-style: none; padding: 0; }
+#choices button { width: 100%; text-align: left; }
+.details { font-size: .85rem; opacity: .75; margin: 0; }
+
+/* The app page: the map stays put and only the panel below it scrolls. */
+body.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.app header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem 1rem; }
+.app header h1 { margin: 0; font-size: 1.15rem; }
+.app header button { font-size: .9rem; padding: .5rem .8rem; }
+.app main { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 32rem; box-sizing: border-box; padding-top: .5rem; }
+#map-area { position: relative; flex: none; height: 42dvh; }
+#map { position: absolute; inset: 0; }
+#zoom-hint { position: absolute; left: 50%; top: .5rem; transform: translateX(-50%); margin: 0; padding: .4rem .8rem; border-radius: 1rem; background: #000c; color: #fff; font-size: .9rem; white-space: nowrap; pointer-events: none; }
+.map-collapsed #map-area, .typing #map-area { display: none; }

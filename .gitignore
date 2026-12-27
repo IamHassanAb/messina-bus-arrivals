@@ -1,0 +1,11 @@
+__pycache__/
+*.zip
+site/data/snapshot.json
+site/data/*.tmp
+
+# Private working notes, not part of the public project
+research_notes/
+reports/
+
+# Private trial: reads ATM pages whose terms are unchecked. Never publish.
+private/

@@ -1,0 +1,78 @@
+"""python -m unittest discover -s tests -v   (needs Node for the engine check)"""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import fixture  # noqa: E402
+import parity  # noqa: E402  (also puts scripts/ on the path)
+from build_snapshot import GateError, build_snapshot, check_not_expired  # noqa: E402
+
+
+class BuildTests(unittest.TestCase):
+    def setUp(self):
+        self.snapshot = build_snapshot(fixture.zip_bytes())
+
+    def test_last_stop_is_not_a_departure(self):
+        self.assertNotIn("3", self.snapshot["departures"])
+
+    def test_calendar_and_names(self):
+        self.assertEqual(self.snapshot["stops"]["1"][0], "Stop A")
+        self.assertEqual(self.snapshot["calendar"]["weekday"], ["1111100", "2026-01-01", "2026-12-31"])
+        self.assertEqual(self.snapshot["calendar_dates"]["2026-12-08"], {"weekday": 2, "sunday": 1})
+        self.assertEqual(self.snapshot["meta"]["valid_to"], "2026-12-31")
+
+    def test_provisional_comes_from_status(self):
+        status = {"calendar": {"provisional": True}}
+        self.assertTrue(build_snapshot(fixture.zip_bytes(), status)["meta"]["provisional"])
+        self.assertFalse(self.snapshot["meta"]["provisional"])
+
+    def test_gates_reject_bad_input(self):
+        header = fixture.FILES["stop_times.txt"].splitlines()[0]
+        for broken in (header + "\n", header + "\nghost,08:00:00,08:00:00,1,1,0\n"):
+            with self.assertRaises(GateError):
+                build_snapshot(fixture.zip_bytes({"stop_times.txt": broken}))
+
+    def test_expired_timetable(self):
+        check_not_expired(self.snapshot, "2026-12-31")
+        with self.assertRaises(GateError):
+            check_not_expired(self.snapshot, "2027-01-01")
+
+
+class PageLogicTests(unittest.TestCase):
+    def test_grouping_and_nearby(self):
+        self.run_script("check_places.mjs")
+
+    def test_live_overlay(self):
+        self.run_script("check_live.mjs")
+
+    def run_script(self, name):
+        subprocess.run(["node", str(Path(__file__).resolve().parent / name)], check=True)
+
+
+class EngineTests(unittest.TestCase):
+    def test_engine_matches_reference(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "gtfs.zip")
+            path.write_bytes(fixture.zip_bytes())
+            # Friday, weekend, holiday weekday, and past the end of the calendar.
+            days = ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-08",
+                    "2026-12-09", "2027-01-01", "2027-01-02"]
+            count, mismatches = parity.compare(path, days, parity.TIMES + ["01:10:00", "01:11:00"])
+        self.assertGreater(count, 0)
+        self.assertEqual(mismatches, [])
+
+
+class VersionTests(unittest.TestCase):
+    def test_footer_matches_package(self):
+        root = Path(__file__).resolve().parent.parent
+        version = json.loads((root / 'package.json').read_text(encoding='utf-8'))['version']
+        self.assertIn(f'Version {version}.', (root / 'site' / 'index.html').read_text(encoding='utf-8'))
+
+
+if __name__ == "__main__":
+    unittest.main()

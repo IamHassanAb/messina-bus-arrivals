@@ -1,0 +1,182 @@
+"""Build site/data/snapshot.json from BusOne's timetable (format: docs/DATA-CONTRACT.md).
+
+    python scripts/build_snapshot.py                      # download and build
+    python scripts/build_snapshot.py --zip gtfs.zip       # build from a local file
+
+Standard library only. A failed validation gate exits non-zero and writes nothing.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import os
+import sys
+import urllib.request
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+BASE_URL = "https://proxy.busone.app/messina/"
+DEFAULT_OUT = Path(__file__).resolve().parent.parent / "site" / "data" / "snapshot.json"
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+class GateError(Exception):
+    """The source data failed a validation gate."""
+
+
+def download(name: str) -> bytes:
+    client = os.environ.get("BUSONE_CLIENT", "messina-bus-arrivals")
+    request = urllib.request.Request(BASE_URL + name, headers={
+        "User-Agent": client,  # BusOne answers 403 to Python's default
+        "X-BusOne-Client": client,
+        "X-BusOne-Use": "personal",
+    })
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read()
+
+
+def iso(yyyymmdd: str) -> str:
+    return datetime.strptime(yyyymmdd, "%Y%m%d").date().isoformat()
+
+
+def seconds(hms: str) -> int:
+    h, m, s = hms.split(":")
+    return int(h) * 3600 + int(m) * 60 + int(s)
+
+
+def colour(value: str, default: str) -> str:
+    return "#" + (value or default).lower()
+
+
+def build_snapshot(zip_bytes: bytes, status: dict | None = None,
+                   built_at: datetime | None = None) -> dict:
+    built_at = built_at or datetime.now(timezone.utc)
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
+        def rows(name: str, required: bool = True) -> list[dict]:
+            if name not in z.namelist():
+                if required:
+                    raise GateError(f"{name} is missing")
+                return []
+            with z.open(name) as f:
+                return list(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline="")))
+
+        stops = {r["stop_id"]: [(r.get("stop_desc") or r["stop_name"]).strip(),
+                                round(float(r["stop_lat"]), 6), round(float(r["stop_lon"]), 6)]
+                 for r in rows("stops.txt")}
+        routes = {r["route_id"]: [r["route_short_name"], r.get("route_long_name", ""),
+                                  colour(r.get("route_color", ""), "ffffff"),
+                                  colour(r.get("route_text_color", ""), "000000")]
+                  for r in rows("routes.txt")}
+        trips = {r["trip_id"]: [r["route_id"], r["service_id"], r.get("trip_headsign", "")]
+                 for r in rows("trips.txt")}
+        calendar_rows = rows("calendar.txt")
+        calendar = {r["service_id"]: ["".join(r[d] for d in WEEKDAYS),
+                                      iso(r["start_date"]), iso(r["end_date"])]
+                    for r in calendar_rows}
+        calendar_dates: dict[str, dict[str, int]] = {}
+        for r in rows("calendar_dates.txt", required=False):
+            calendar_dates.setdefault(iso(r["date"]), {})[r["service_id"]] = int(r["exception_type"])
+        stop_times = rows("stop_times.txt")
+        feed_info = rows("feed_info.txt", required=False)
+
+    for name, table in (("stops", stops), ("routes", routes), ("trips", trips),
+                        ("stop_times", stop_times), ("calendar", calendar)):
+        if not table:
+            raise GateError(f"{name} is empty")
+
+    services = set(calendar) | {s for day in calendar_dates.values() for s in day}
+    for trip_id, (route_id, service_id, _) in trips.items():
+        if route_id not in routes:
+            raise GateError(f"trip {trip_id} uses unknown route {route_id}")
+        if service_id not in services:
+            raise GateError(f"trip {trip_id} uses unknown service {service_id}")
+
+    last_sequence: dict[str, int] = {}
+    for r in stop_times:
+        if r["trip_id"] not in trips:
+            raise GateError(f"stop_times uses unknown trip {r['trip_id']}")
+        if r["stop_id"] not in stops:
+            raise GateError(f"stop_times uses unknown stop {r['stop_id']}")
+        sequence = int(r["stop_sequence"])
+        last_sequence[r["trip_id"]] = max(sequence, last_sequence.get(r["trip_id"], -1))
+
+    departures: dict[str, list] = {}
+    for r in stop_times:
+        sequence = int(r["stop_sequence"])
+        if r.get("pickup_type") == "1" or sequence == last_sequence[r["trip_id"]]:
+            continue
+        departure = seconds(r["departure_time"] or r["arrival_time"])
+        arrival = seconds(r["arrival_time"] or r["departure_time"])
+        departures.setdefault(r["stop_id"], []).append((departure, arrival, r["trip_id"], sequence))
+    # Same order as the Python reference, so ties list identically.
+    departures = {stop: [[d, trip, seq] for d, _, trip, seq in sorted(entries)]
+                  for stop, entries in sorted(departures.items())}
+
+    dates = [day for day, entry in calendar_dates.items() if 1 in entry.values()]
+    valid_from = min([c[1] for c in calendar.values()] + dates)
+    valid_to = max([c[2] for c in calendar.values()] + dates)
+    provisional = bool((status or {}).get("calendar", {}).get("provisional")) or any(
+        "provisional" in r.get("feed_version", "") for r in feed_info)
+
+    return {
+        "format": 1,
+        "meta": {
+            "built_at": built_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "source_sha256": hashlib.sha256(zip_bytes).hexdigest(),
+            "valid_from": valid_from,
+            "valid_to": valid_to,
+            "provisional": provisional,
+        },
+        "stops": stops,
+        "routes": routes,
+        "trips": trips,
+        "departures": departures,
+        "calendar": calendar,
+        "calendar_dates": calendar_dates,
+    }
+
+
+def check_not_expired(snapshot: dict, today: str) -> None:
+    if snapshot["meta"]["valid_to"] < today:
+        raise GateError(f"timetable ended on {snapshot['meta']['valid_to']}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--zip", type=Path, help="local gtfs.zip instead of downloading")
+    parser.add_argument("--status", type=Path, help="local status.json (only with --zip)")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--allow-expired", action="store_true",
+                        help="publish even if the timetable has ended (used for code deploys)")
+    args = parser.parse_args()
+
+    try:
+        if args.zip:
+            zip_bytes = args.zip.read_bytes()
+            status = json.loads(args.status.read_text("utf-8")) if args.status else None
+        else:
+            zip_bytes = download("gtfs.zip")
+            status = json.loads(download("status.json"))
+        snapshot = build_snapshot(zip_bytes, status)
+        if not args.allow_expired:
+            check_not_expired(snapshot, datetime.now(timezone.utc).date().isoformat())
+    except (GateError, OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
+        print(f"build failed: {type(error).__name__}: {error}", file=sys.stderr)
+        return 1
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    temporary = args.out.with_suffix(".tmp")
+    temporary.write_text(json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    temporary.replace(args.out)
+    meta = snapshot["meta"]
+    print(f"wrote {args.out}: {len(snapshot['stops'])} stops, {len(snapshot['trips'])} trips, "
+          f"valid {meta['valid_from']} to {meta['valid_to']}, provisional={meta['provisional']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,12 @@
+# Changelog
+
+Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
+
+## 0.1.0 (2026-12-27)
+First version. It runs locally and is not deployed.
+
+- Next buses at any stop, from ATM's timetable, with BusOne's live times where available.
+- Search by stop name or number, and "Near me".
+- Map with stops from street level; the two sides of a road are listed together.
+- Buses on their way to the chosen stop, drawn on the map.
+- A daily build that refreshes the timetable, and a switch that turns live data off.

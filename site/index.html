@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messina bus arrivals</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app">
+  <header>
+    <h1>Messina bus arrivals</h1>
+    <button id="map-toggle" type="button" hidden>Hide map</button>
+  </header>
+
+  <div id="map-area" hidden>
+    <div id="map"></div>
+    <p id="zoom-hint" hidden>Zoom in to see stops</p>
+  </div>
+
+  <main>
+    <p id="status" role="status">Loading the timetable…</p>
+    <button id="retry" type="button" hidden>Try again</button>
+
+    <section id="app" hidden>
+      <div class="find">
+        <input id="search" list="stops" autocomplete="off" aria-label="Stop name or number" placeholder="Stop name or number">
+        <button id="nearby" type="button">Near me</button>
+      </div>
+      <datalist id="stops"></datalist>
+      <p id="location-note" role="status"></p>
+
+      <div id="choices"></div>
+      <div id="warnings"></div>
+      <div id="stop"></div>
+      <p id="built"></p>
+    </section>
+
+    <footer>
+      Version 0.1.0. Buses only: trams are not shown. ≈ marks an estimated time.
+      Data: <a href="https://busone.app">BusOne (https://busone.app)</a> e fonte originale,
+      Azienda Trasporti Messina S.p.A.
+    </footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

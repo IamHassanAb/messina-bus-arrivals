@@ -1,0 +1,72 @@
+# Decision log
+
+Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on the architecture and what changes if you choose otherwise. Add new decisions at the bottom; change the status of old ones instead of deleting them.
+
+**Project model (decision 018):** open source, run best-effort by one person with no operations resources. Simplicity wins.
+
+## Decisions
+
+| # | Decision | Status | Why |
+|---|---|---|---|
+| 001 | The timetable is the foundation; live data is an optional overlay | Accepted | BusOne had live data for only about half of the vehicles the pole showed as live |
+| 002 | BusOne plus the timetable is the product's data; the Smart Pole is a private cross-check only | Accepted | The pole is scrape-only and its terms are unchecked |
+| 003 | Python with FastAPI | Accepted for the build script; FastAPI deferred (022). The arrival engine is JavaScript | Validated code is already in Python |
+| 004 | Supabase Postgres as the store | Deferred (022) | Free and managed; your choice |
+| 005 | Render free web service | Deferred (022) | Free, no server to run; your choice |
+| 006 | No standing BusOne connection; fetch on demand, 15 s cache, one request at a time | Deferred (022); the browser polls every 30 s while a stop page is visible | Render free services sleep; also caps BusOne traffic |
+| 007 | JSON for the live feed | Accepted | About 49 KB gzipped vs protobuf's 42 KB; easier to debug |
+| 008 | Timetable import runs in GitHub Actions once a day | Accepted; the job now builds and deploys the snapshot (022) | The timetable changes rarely; fewer runs, fewer failures |
+| 009 | Timetable versioning with an active flag | **Superseded** by 016 | Too much machinery for a service nobody manages |
+| 010 | Single environment (production) | Accepted | Simplicity |
+| 011 | Alerts by email, from a free uptime monitor and GitHub's failure emails | Changed (022): GitHub failure emails only | Zero setup; Telegram only if the monitor supports it |
+| 012 | Backups | **Dropped** | Nothing irreplaceable is stored; recovery is re-running the import |
+| 013 | The stop list is served through the API | Deferred (022) | The map works while Supabase is paused; no database key in the browser |
+| 014 | API returns codes and ISO times, not display text | Deferred (022) | Frontend owns wording and language |
+| 015 | Load the timetable into memory at start from the database tables | Deferred (022) | Boot simulation: every strategy is fast; this is the simplest |
+| 016 | One copy of the timetable, replaced atomically by each import | Deferred (022) | Simplest safe approach; a failed import changes nothing |
+| 017 | No separate cache service; the API caches in-process | Deferred (022) | One instance, so an in-process cache is enough; drops Key Value |
+| 018 | Open source, best effort; code under a permissive licence | Accepted (licence to confirm) | Owner has no operations resources |
+| 019 | Configuration and kill switches only by environment variables | Changed (022): the kill switch is `config.json` | Removes the config and health tables |
+| 020 | Stop display name is the feed's `stop_desc`; no registry enrichment | Accepted | `stop_desc` is present on all 1,490 stops and readable; avoids a data source with an unclear licence |
+| 021 | Keep Render awake with a free uptime monitor; no own domain or CDN | Moot (022) | One tool does keep-awake and downtime alerts; avoids cost and DNS work |
+| 022 | Static-first: GitHub Pages plus a daily build, with the browser computing arrivals and calling BusOne directly | **Accepted** 2026-12-27 | BusOne allows browser calls (CORS tested); removes every service we would have to keep running. See [PROPOSAL-static-first](PROPOSAL-static-first.md) |
+| 023 | No app builders; the app is built in this repository with Claude Code | Accepted | Keeps the code and hosting free of a vendor; see [OPTIONS](OPTIONS.md) |
+| 024 | Map: MapLibre GL JS 5.24.2 from jsDelivr, pinned by hash, with OpenFreeMap tiles | Accepted 2026-12-27 | Free with no key; dark style and rotation. Leaflet with OpenStreetMap tiles is smaller and was the research recommendation |
+| 025 | Stops show from street level (no clusters); two stops within 30 m that are each other's nearest share one marker and are listed together | Accepted 2026-12-27 | Half of all stops have a neighbour within 12 m, too close to tap separately |
+| 026 | The map shows only the buses still on their way to the chosen stop, from BusOne's vehicle positions | Accepted 2026-12-27 | Answers "where is my bus" without covering the map; a bus that reports no stop is left out |
+| 027 | A private trial may show the Smart Pole beside BusOne, from a local server kept out of the repository | Accepted 2026-12-27 | To learn how often the two differ before asking ATM. Decision 002 still governs the public site |
+| 028 | Vue with Vite for the page and FastAPI for a backend; the backend only adds extras, and arrivals never wait for it. Extends 022 | Accepted 2026-12-27 | Synced favourites, lateness records and the pole comparison need a server; a free one sleeps and takes about a minute to wake |
+| 029 | Semantic Versioning; the current version is 0.1.0 and 1.0.0 is the public launch ([VERSIONING](VERSIONING.md)) | Accepted 2026-12-27 | One clear rule for what each release may change |
+
+## How each decision shapes the architecture
+
+| # | What it means for the architecture | If you choose otherwise |
+|---|---|---|
+| 001 | The arrival engine works on the timetable alone. The live overlay is a separate module behind a switch, which gives the `scheduled_only` state. | Live-first: every answer depends on BusOne; an outage becomes an app outage. |
+| 002 | Two external data dependencies. No scraper; no traffic from our servers to the pole. | Adding the pole: a scraper, a legal review, parsing quirks and extra load. |
+| 003 | The validated logic is ported, and replay tests reuse the recordings. | TypeScript: rewrite the engine (about 150 lines) and re-validate. |
+| 004 | Postgres tables with row-level security; 500 MB cap; pauses after about a week of low activity. | SQLite or files: Render's free tier has no disk, so data would live in the repo or object storage. |
+| 005 | Sleep behaviour drives the no-standing-connection design; no workers, no cron inside Render. | A VPS: possible standing connection and own cron, but you manage the machine. |
+| 006 | No listener component. Live data is at most 15 s old, refreshed only on demand. BusOne sees about 4 requests a minute at most. | An always-on connection needs a paid always-on service. |
+| 007 | No protobuf library. | Protobuf: extra dependency to save about 7 KB per fetch. |
+| 008 | The import is separate from the API and needs write credentials in GitHub secrets. | Edge Function with `pg_cron`: no GitHub dependency, but harder to test. |
+| 010 | Deploys go straight to production; CI and replay tests carry the risk. | Staging: a second Supabase project and Render service, and the free 750-hour pool is shared. |
+| 011 | No alert sender to build. | Telegram or others: one more integration to configure. |
+| 012 | No backup job or repository. | Dump job: more to maintain for no data worth saving. |
+| 013 | Stops come from memory, cached by the frontend. The API has one more endpoint. | Direct from Supabase: the map depends on Supabase and a key ships in the browser. |
+| 014 | The frontend owns wording and languages. | Server text: the API must hold translations. |
+| 015 | The API reads tables at start (about 1 to 3 s, up to about 7 s pessimistically) and serves from memory. | Snapshot: faster but a second artifact to keep in sync. Per request: every request needs Supabase awake. See [boot simulation](background/boot-time-simulation-2026-12.md). |
+| 016 | No `feed_id` columns, no active flag. Rollback is re-running the import of a good source. | Versions: instant rollback but every query and constraint carries `feed_id`. |
+| 017 | Single-flight and the 15 s cache live in one process. Only valid because there is one instance. | Key Value: needed only with several instances. |
+| 018 | The repository is public: no secrets or scraped data in it, and each deployer supplies their own contact header. | Closed source: no change to the architecture. |
+| 019 | A change to a switch needs a restart or redeploy. | Config table: instant changes, but another table and code path. |
+| 020 | No `stop_display` table and no import of the registry. | Registry names: nicer text for 1,416 stops, but an unclear-licence data file in the project. |
+| 021 | One extra external tool, no DNS. Every request reaches Render directly, so the API rate-limits itself. | CDN with own domain (about €10 a year): fewer requests reach Render, but caching headers become load-bearing and there is DNS to manage. |
+| 022 | A daily build and a static site; the arrival engine and live overlay run in the browser. | A backend: see [OPTIONS](OPTIONS.md). |
+| 023 | All code is written and reviewed in the repository. | A builder: its hosting and framework defaults would need converting. |
+| 024 | The map is loaded after the arrivals from two outside services and the page works without either. | Leaflet: about a sixth of the download, no WebGL, no dark style. |
+| 025 | The browser pairs stops when it loads; the data file is unchanged. | One marker per stop: pairs overlap and are hard to tap. |
+| 026 | A second BusOne request every 30 s while the map is shown. | All buses: a busier map and no link to the stop. |
+| 027 | Nothing changes in the published site. | A public pole comparison: needs a server and ATM's permission. |
+| 028 | From 0.3.0 a Vite build; from 0.4.0 a server and a database, both optional to the page. | Arrivals computed on the server: a minute's wait after sleep, and no offline use. |
+| 029 | A version in `package.json`, the page footer and a tag. | Dates as versions: simpler, but say nothing about what changed. |

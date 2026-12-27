@@ -1,0 +1,35 @@
+# messina-bus-arrivals (working name)
+
+A web app for ATM Messina bus stops: pick a stop, see the timetable and live arrivals. A static site on GitHub Pages with no backend: a daily build produces the data and the browser does the rest. Version 0.1.0, an early stage: the map, scheduled times, live times and buses work locally; nothing is deployed. Next: [ROADMAP](docs/ROADMAP.md). How the site works: [site/README](site/README.md).
+
+Run best-effort by one person; a licence has not been chosen yet: no support or uptime promises, and anyone is welcome to run their own copy.
+
+## Run it locally
+Needs Python 3.11 and, for the tests, Node 22. No packages to install.
+```
+python scripts/build_snapshot.py
+python -m http.server 8765 --directory site
+```
+Open `http://localhost:8765/?stop=103`. `live-test.html` checks the live feed.
+
+Tests: `python -m unittest discover -s tests -v`. To compare the browser engine with the Python reference on a real timetable: `python tests/parity.py gtfs.zip`.
+
+## Documents (`docs/`)
+| File | Topic |
+|---|---|
+| [VISION](docs/VISION.md) | Why and for whom; scope of version 1 |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Components, flows, topology |
+| [DATA-SOURCES](docs/DATA-SOURCES.md) | Sources, terms, validation evidence |
+| [DATA-CONTRACT](docs/DATA-CONTRACT.md) | Published files and how the live feed is read |
+| [ARRIVAL-RULES](docs/ARRIVAL-RULES.md) | How arrivals are computed |
+| [PILLARS](docs/PILLARS.md) | The 8 production pillars, sized for an unattended project |
+| [DECISIONS](docs/DECISIONS.md) | Decision log |
+| [PROPOSAL-static-first](docs/PROPOSAL-static-first.md) | Why static-first was chosen |
+| [OPTIONS](docs/OPTIONS.md) | Routes not used now: backend, other hosting, app builders |
+| [API](docs/API.md), [DATA-MODEL](docs/DATA-MODEL.md) | Backend option only |
+| [RISKS-AND-OPEN-QUESTIONS](docs/RISKS-AND-OPEN-QUESTIONS.md) | What is undecided or could go wrong |
+| [ROADMAP](docs/ROADMAP.md) | What each version contains |
+| [VERSIONING](docs/VERSIONING.md), [CHANGELOG](CHANGELOG.md) | Version numbers and what changed |
+| [background/](docs/background/) | Dated snapshots of the validation work |
+
+Rule: the architecture document holds architecture only. Anything else goes in its own file.
