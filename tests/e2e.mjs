@@ -129,7 +129,7 @@ before(async () => {
     else if (method === 'Network.responseReceived' && params.response.status >= 400) {
       trouble.push(`HTTP ${params.response.status}: ${params.response.url}`);
     } else if (method === 'Network.loadingFinished') loading.delete(params.requestId);
-    else if (method === 'Network.loadingFailed') {
+    else if (method === 'Network.loadingFailed' && loading.has(params.requestId)) {
       trouble.push(`failed (${params.errorText || params.blockedReason}): ${loading.get(params.requestId)}`);
       loading.delete(params.requestId);
     }
@@ -163,21 +163,21 @@ async function until(expression, what, ms = 20000) {
     if (await js(expression)) return;
     await sleep(200);
   }
-  const notes = [...trouble, ...[...loading.values()].map((url) => `still loading: ${url}`)];
+  const notes = [...errors, ...trouble, ...[...loading.values()].map((url) => `still loading: ${url}`)];
   assert.fail([`timed out waiting for ${what}`, ...notes].join('\n'));
 }
 
 let stubId;
 async function open(query, options = {}) {
   errors = [];
-  trouble = [];
-  loading.clear();
   if (stubId) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: stubId });
   ({ identifier: stubId } = await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `(${stubNetwork})(${JSON.stringify(fixtures())}, ${JSON.stringify(options)});`,
   }));
   await send('Network.setBlockedURLs', { urls: options.blocked ?? [] });
   await send('Page.navigate', { url: 'about:blank' });
+  trouble = []; // after leaving, so the last page's cancelled requests are not counted
+  loading.clear();
   await send('Page.navigate', { url: base + query });
   await until(`Boolean(document.getElementById('app') && !document.getElementById('app').hidden)`, 'the page');
 }
