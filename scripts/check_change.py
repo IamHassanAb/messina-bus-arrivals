@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -20,10 +21,15 @@ def changes_the_app(path: str) -> bool:
     return path.startswith("web/") and path != "web/README.md" and not path.startswith("web/public/data/")
 
 
-def problems(subjects: list[str], files: list[str]) -> list[str]:
+def shipped(package_json: str) -> dict:
+    """The libraries the published site is built from. Build tools are not among them."""
+    return json.loads(package_json).get("dependencies", {})
+
+
+def problems(subjects: list[str], files: list[str], libraries_changed: bool = False) -> list[str]:
     found = [f"not a Conventional Commit subject (see CONTRIBUTING.md): {subject!r}"
              for subject in subjects if not SUBJECT.fullmatch(subject) or len(subject) > LONGEST]
-    if any(changes_the_app(path) for path in files) and "CHANGELOG.md" not in files:
+    if (libraries_changed or any(changes_the_app(path) for path in files)) and "CHANGELOG.md" not in files:
         found.append("the app changed but CHANGELOG.md did not; add a line under 'Unreleased'")
     return found
 
@@ -38,7 +44,10 @@ def main() -> int:
     subjects = git("log", "--no-merges", "--format=%s", f"{base}..HEAD")
     if os.environ.get("PR_TITLE"):
         subjects.append(os.environ["PR_TITLE"])
-    found = problems(subjects, git("diff", "--name-only", f"{base}...HEAD"))
+    files = git("diff", "--name-only", f"{base}...HEAD")
+    libraries_changed = "package.json" in files and shipped(
+        "\n".join(git("show", f"{base}:package.json"))) != shipped("\n".join(git("show", "HEAD:package.json")))
+    found = problems(subjects, files, libraries_changed)
     for problem in found:
         print(problem, file=sys.stderr)
     return 1 if found else 0

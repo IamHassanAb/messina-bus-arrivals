@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from check_change import problems  # noqa: E402
+from check_change import problems, shipped  # noqa: E402
 
 
 class RuleTests(unittest.TestCase):
@@ -21,6 +21,11 @@ class RuleTests(unittest.TestCase):
     def test_app_change_needs_changelog(self):
         self.assertEqual(len(problems(["fix: times"], ["web/src/lib/engine.js"])), 1)
         self.assertEqual(problems(["docs: site"], ["web/README.md", "web/public/data/config.json"]), [])
+
+    def test_a_new_library_needs_changelog_but_a_build_tool_does_not(self):
+        self.assertEqual(len(problems(["build: bump maplibre-gl"], ["package.json"], libraries_changed=True)), 1)
+        self.assertEqual(problems(["build: bump vite"], ["package.json"]), [])
+        self.assertEqual(shipped('{"dependencies": {"a": "1"}, "devDependencies": {"b": "2"}}'), {"a": "1"})
 
 
 if __name__ == "__main__":

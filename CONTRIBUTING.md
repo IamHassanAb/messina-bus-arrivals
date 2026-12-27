@@ -34,7 +34,7 @@ python -m unittest discover -s tests -v   # rules, timetable, live times
 npm run test:e2e                          # the built page in Chrome or Edge
 python scripts/check_sources.py           # the real services; reads each once
 ```
-Python 3.11 and Node 22; run `npm ci` once. Add a test with every fix and feature.
+Python 3.11 and Node 22.12 or newer; run `npm ci` once. Add a test with every fix and feature.
 
 ## What runs on GitHub
 | Workflow | When | Does |

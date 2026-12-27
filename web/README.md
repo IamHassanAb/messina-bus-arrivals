@@ -5,7 +5,7 @@ A phone-first page for ATM Messina bus stops: a map, the next buses at a stop wi
 Buses only. The full-day timetable is not built yet.
 
 ## Run it
-From the project root, with Python 3.11 and Node 22:
+From the project root, with Python 3.11 and Node 22.12 or newer:
 ```
 npm ci
 python scripts/build_snapshot.py
