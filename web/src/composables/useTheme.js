@@ -8,12 +8,21 @@ export function useTheme() {
   const system = matchMedia('(prefers-color-scheme: dark)');
   const systemDark = ref(system.matches);
   const follow = (event) => { systemDark.value = event.matches; };
-  onMounted(() => system.addEventListener('change', follow));
-  onUnmounted(() => system.removeEventListener('change', follow));
+  // The switch used in another tab.
+  const stored = (event) => { if (event.key === KEY) chosen.value = remembered(); };
+  onMounted(() => {
+    system.addEventListener('change', follow);
+    window.addEventListener('storage', stored);
+  });
+  onUnmounted(() => {
+    system.removeEventListener('change', follow);
+    window.removeEventListener('storage', stored);
+  });
 
   const dark = computed(() => (chosen.value ? chosen.value === 'dark' : systemDark.value));
   watchEffect(() => {
     if (chosen.value) document.documentElement.dataset.theme = chosen.value;
+    else delete document.documentElement.dataset.theme;
   });
 
   function toggle() {

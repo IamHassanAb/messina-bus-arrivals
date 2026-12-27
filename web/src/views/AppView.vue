@@ -173,7 +173,6 @@ async function onTyping(active) {
   if (!active) map.value?.resize();
 }
 
-watch(dark, () => { mapReady.value = false; }); // the new map says when it is ready
 watch(mapHidden, (hidden) => document.body.classList.toggle('map-collapsed', hidden));
 watch(typing, (active) => document.body.classList.toggle('typing', active));
 
@@ -192,9 +191,8 @@ onMounted(start);
 <template>
   <SiteHeader :toggle="mapReady" :map-hidden="mapHidden" :dark="dark" @toggle-map="toggleMap" @toggle-theme="toggleTheme" />
 
-  <!-- The map takes its colours when it is made, so a change of theme makes it again. -->
   <StopMap
-    v-if="timetable" :key="dark" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null" :dark="dark"
+    v-if="timetable" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null" :dark="dark"
     @tap="onTap" @ready="onMapReady"
   />
 

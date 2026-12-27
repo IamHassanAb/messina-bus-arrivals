@@ -386,6 +386,45 @@ describe('stop page', () => {
     await send('Emulation.setEmulatedMedia', { features: [] });
   });
 
+  it('keeps the same map, and its stops, through a change of theme', async () => {
+    await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await open('?stop=1', { liveOff: true });
+    await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
+    await js(`window.firstCanvas = document.querySelector('#map canvas')`);
+    await click('#theme-toggle');
+    await sleep(1500);
+    assert.equal(await js(`document.querySelector('#map canvas') === window.firstCanvas`), true);
+    // Beta Square is this far from the chosen stop in the middle of the map, at street zoom.
+    const { x, y } = await js(`(() => { const box = document.getElementById('map').getBoundingClientRect();
+      return { x: box.x + box.width / 2 + 186, y: box.y + box.height / 2 - 296 }; })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    }
+    await until(`location.search === '?stop=2'`, 'the stop tapped on the map');
+    assert.deepEqual(errors, []);
+    await js('localStorage.clear()');
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  });
+
+  it('keeps a hidden map hidden while searching on a wide screen', async () => {
+    await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+    await open('?stop=1');
+    await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
+    await click('#map-toggle');
+    await js(`document.body.classList.add('typing')`);
+    assert.equal(await js(`getComputedStyle(document.getElementById('map-area')).display`), 'none');
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  });
+
+  it('follows the switch used in another tab', async () => {
+    await open('?stop=1');
+    for (const theme of ['dark', 'light']) {
+      await js(`localStorage.setItem('theme', '${theme}'); dispatchEvent(new StorageEvent('storage', { key: 'theme' }))`);
+      await until(`document.documentElement.dataset.theme === '${theme}'`, theme);
+    }
+    await js('localStorage.clear()');
+  });
+
   it('lists the stops close to the chosen one', async () => {
     await open('?stop=1');
     assert.equal(await text('#close-by h2'), 'Stops close by');

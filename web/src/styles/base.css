@@ -65,6 +65,6 @@ body.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidd
   .app header { grid-area: header; }
   .app main { grid-area: panel; max-width: none; margin: 0; border-right: 1px solid var(--line); }
   #map-area { grid-area: map; height: auto; }
-  .typing #map-area { display: block; } /* there is room for both */
+  .typing:not(.map-collapsed) #map-area { display: block; } /* there is room for both, unless it was hidden */
   body.map-collapsed main, body.app:has(#map-area[hidden]) main { grid-column: 1 / -1; justify-self: center; max-width: 32rem; border: 0; }
 }
