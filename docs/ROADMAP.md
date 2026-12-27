@@ -5,8 +5,8 @@ Status: 2026-12-27 · One section per version ([VERSIONING](VERSIONING.md)). Ord
 | Version | Theme | Needs a server |
 |---|---|---|
 | **0.1.0** | Arrivals, map, live times, buses on the way | No |
-| 0.2.0 | Online and installable | No |
-| 0.3.0 | Vue, and favourites on this device | No |
+| 0.2.0 | Vue, the new pages, online | No |
+| 0.3.0 | Installable app and favourites | No |
 | 0.4.0 | Backend: favourites on all your devices | Yes |
 | 0.5.0 | How late buses usually run | Yes, always on |
 | 1.0.0 | Public launch | |
@@ -20,19 +20,21 @@ The calendars end on 31 Dec 2026. BusOne has added only 2 Jan, for line 34, mark
 - Map with paired stops (decisions 024, 025) and buses on their way to the chosen stop (026).
 - Checked in desktop Edge (headless) at phone size. Not deployed, and not tried on a real phone.
 
-## 0.2.0: online and installable
-- Publish on GitHub Pages; set the repository variable `DEPLOY_PAGES` to `true`.
-- Manifest, icons and a service worker: installable, and the timetable works offline. Live data is never cached.
-- Check on a real Android phone and an iPhone: installing, offline, tapping paired stops, reading in sunlight, `site/live-test.html`.
-
-Done when: the installed app shows arrivals with the phone offline.
-
-## 0.3.0: Vue
+## 0.2.0: Vue, new pages, online
 - Page code moves to Vue with Vite. The timetable, live, bus and pairing modules stay as they are, with their tests.
-- Favourite stops, saved on the device.
-- The daily build also runs the Vite build.
+- Two builds on one site: Home, Contact and Privacy at `/`; the bus app at `/app/`.
+- The look follows the owner's portfolio: cream and plum, terracotta and sage, Fraunces with JetBrains Mono, light and dark. Fonts are served from the site.
+- Home has a line drawing of the Strait; it becomes a three.js scene that loads after the text and stays still when motion is turned off.
+- Publish on GitHub Pages; set the repository variable `DEPLOY_PAGES` to `true`. The daily build also runs Vite.
+- Check on a real Android phone and an iPhone: tapping paired stops, reading in sunlight, `site/live-test.html`.
 
-Done when: everything from 0.2.0 still works, including offline.
+Done when: every page is online and the bus app does all that 0.1 did.
+
+## 0.3.0: install and favourites
+- A manifest and service worker for `/app/` only: it installs as an app and the timetable works offline. Live data is never cached. Other pages can still be added by hand; no browser lets a site prevent that.
+- Favourite stops, saved on the device.
+
+Done when: the installed app shows arrivals with the phone offline, on Android and iPhone.
 
 ## 0.4.0: backend
 - FastAPI, with Postgres on Supabase (Render's free database expires after 30 days; see [OPTIONS](OPTIONS.md)).
