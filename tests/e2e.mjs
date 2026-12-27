@@ -242,6 +242,12 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('offers a problem report by email', async () => {
+    await open('');
+    const link = await js(`[...document.querySelectorAll('footer a')].find((a) => a.textContent === 'Report a problem')?.href`);
+    assert.equal(link, 'mailto:hello@hassanab.com?subject=Messina%20bus%20arrivals%3A%20problem');
+  });
+
   it('finds a stop typed in the search box', async () => {
     await open('');
     assert.equal(await status(), undefined);
