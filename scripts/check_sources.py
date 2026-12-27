@@ -26,15 +26,21 @@ from parity import compare  # noqa: E402
 
 MAX_FEED_AGE = 300  # seconds; well past the 60 the app accepts, so only real trouble fails
 MIN_JOINED = 0.9    # share of live trips that must exist in the timetable
+TRIES = 3           # a map host has refused GitHub once and answered minutes later
+RETRY_AFTER = 20    # seconds
 
 
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "messina-bus-arrivals source check"})
-    try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            return response.read()
-    except OSError as error:  # includes HTTP errors, which don't say which address
-        raise OSError(f"{url}: {error}") from error
+    for attempt in range(1, TRIES + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read()
+        except OSError as error:  # includes HTTP errors, which don't say which address
+            if attempt == TRIES:
+                raise OSError(f"{url}: {error} ({TRIES} tries)") from error
+            print(f"{url}: {error}; trying again")  # kept in the log even if the retry works
+            time.sleep(RETRY_AFTER)
 
 
 def feed_problems(name: str, feed: dict, trips: dict, now: float) -> list[str]:
