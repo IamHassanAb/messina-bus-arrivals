@@ -371,6 +371,54 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('switches between light and dark, and remembers', async () => {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+    await open('?stop=1');
+    const background = () => js('getComputedStyle(document.body).backgroundColor');
+    const light = await background();
+    await click('#theme-toggle');
+    assert.notEqual(await background(), light);
+    await until(`!document.getElementById('map-toggle').hidden`, 'the map again', 40000);
+    await open('?stop=1');
+    assert.equal(await js('document.documentElement.dataset.theme'), 'dark');
+    assert.deepEqual(errors, []);
+    await js('localStorage.clear()');
+    await send('Emulation.setEmulatedMedia', { features: [] });
+  });
+
+  it('lists the stops close to the chosen one', async () => {
+    await open('?stop=1');
+    assert.equal(await text('#close-by h2'), 'Stops close by');
+    assert.match(await text('#close-by button'), /^Beta Square · about \d+ m · /);
+    await click('#close-by button');
+    await until(`location.search === '?stop=2'`, 'that stop to open');
+    assert.deepEqual(errors, []);
+  });
+
+  for (const [width, height] of [[320, 640], [390, 844], [844, 390], [820, 1180], [1366, 768], [1920, 1080]]) {
+    it(`fits a ${width}×${height} screen`, async () => {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 900 });
+      await open('?stop=1');
+      await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
+      const layout = await js(`(() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const [map, panel] = [box('#map-area'), box('main')];
+        return {
+          sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          beside: map.left >= panel.right - 1,
+          mapHeight: map.height,
+          search: box('#search').width > 100,
+          tools: box('.tools').right <= innerWidth,
+        };
+      })()`);
+      const wide = width > 1000 || (width > 640 && width > height);
+      assert.deepEqual({ ...layout, mapHeight: layout.mapHeight > 100 },
+        { sideways: 0, beside: wide, mapHeight: true, search: true, tools: true });
+      assert.deepEqual(errors, []);
+      await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    });
+  }
+
   it('offers a problem report by email', async () => {
     await open('');
     const link = await js(`[...document.querySelectorAll('footer a')].find((a) => a.textContent === 'Report a problem')?.href`);

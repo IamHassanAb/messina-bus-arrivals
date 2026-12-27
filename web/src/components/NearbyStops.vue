@@ -5,7 +5,7 @@ defineEmits(['choose']);
 </script>
 
 <template>
-  <div id="choices">
+  <div>
     <template v-if="choices">
       <h2>{{ choices.title }}</h2>
       <ul>

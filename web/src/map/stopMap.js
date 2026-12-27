@@ -36,8 +36,7 @@ const circle = (id, source, paint, zooms = {}) => ({ id, type: 'circle', source,
  * can't be told apart). `onZoom` is told whether stops are hidden.
  * Rejects if the library or WebGL is unavailable.
  */
-export async function createStopMap(container, places, { start, onTap, onZoom }) {
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+export async function createStopMap(container, places, { start, dark, onTap, onZoom }) {
   const style = await backgroundStyle(dark);
   const map = new maplibregl.Map({
     container,
@@ -56,18 +55,24 @@ export async function createStopMap(container, places, { start, onTap, onZoom })
   map.addSource('selected', { type: 'geojson', data: points(start ? [start] : []) });
   map.addSource('user', { type: 'geojson', data: points([]) });
 
-  const blue = dark ? '#64b5f6' : '#1565c0';
-  const ring = dark ? '#000000' : '#ffffff';
-  map.addLayer(circle('dots', 'places', { 'circle-radius': 3, 'circle-color': blue },
+  // The page's colours (styles/tokens.css), worked out for this theme.
+  const probe = document.body.appendChild(document.createElement('i'));
+  const token = (name) => {
+    probe.style.color = `var(${name})`;
+    return getComputedStyle(probe).color;
+  };
+  const [dot, ring, chosen] = [token('--sage'), token('--bg'), token('--warm-solid')];
+  probe.remove();
+  map.addLayer(circle('dots', 'places', { 'circle-radius': 3, 'circle-color': dot },
     { minzoom: DOTS_ZOOM, maxzoom: STOPS_ZOOM }));
   map.addLayer(circle('stops', 'places', {
     'circle-radius': ['case', ['get', 'pair'], 10, 8],
-    'circle-color': blue,
+    'circle-color': dot,
     'circle-stroke-color': ring,
     'circle-stroke-width': ['case', ['get', 'pair'], 4, 2],
   }, { minzoom: STOPS_ZOOM }));
   map.addLayer(circle('selected', 'selected', {
-    'circle-radius': 12, 'circle-color': '#e65100', 'circle-stroke-color': ring, 'circle-stroke-width': 3,
+    'circle-radius': 12, 'circle-color': chosen, 'circle-stroke-color': ring, 'circle-stroke-width': 3,
   }));
   map.addLayer(circle('user', 'user', {
     'circle-radius': 8, 'circle-color': '#00a152', 'circle-stroke-color': ring, 'circle-stroke-width': 3,
@@ -157,6 +162,7 @@ export async function createStopMap(container, places, { start, onTap, onZoom })
       map.easeTo({ center: [lon, lat], zoom: STOPS_ZOOM });
     },
     resize() { map.resize(); },
+    remove() { map.remove(); },
     showBuses,
     fit(place, list) {
       const bounds = new maplibregl.LngLatBounds([place.lon, place.lat], [place.lon, place.lat]);
