@@ -37,6 +37,13 @@ class BuildTests(unittest.TestCase):
             with self.assertRaises(GateError):
                 build_snapshot(fixture.zip_bytes({"stop_times.txt": broken}))
 
+    def test_an_added_date_does_not_extend_the_timetable(self):
+        added = fixture.FILES["calendar_dates.txt"] + "weekday,20270102,1\n"
+        snapshot = build_snapshot(fixture.zip_bytes({"calendar_dates.txt": added}))
+        self.assertEqual(snapshot["meta"]["valid_to"], "2027-01-02")
+        with self.assertRaises(GateError):
+            check_not_expired(snapshot, "2027-01-01")
+
     def test_expired_timetable(self):
         check_not_expired(self.snapshot, "2026-12-31")
         with self.assertRaises(GateError):

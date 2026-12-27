@@ -27,6 +27,11 @@ export function romeNow(instant = new Date()) {
   };
 }
 
+/** The last day of the weekly timetable. Dates added one by one can come after it. */
+export function timetableEnd(snapshot) {
+  return Object.values(snapshot.calendar).map(([, , end]) => end).sort().at(-1);
+}
+
 export function serviceActive(snapshot, serviceId, isoDate) {
   const exception = snapshot.calendar_dates[isoDate]?.[serviceId];
   if (exception === 1) return true;
