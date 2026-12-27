@@ -21,8 +21,12 @@ One logical change per commit. Say why in the body when it isn't obvious.
 ## Pull requests
 1. Push the branch and open a pull request; fill in the template.
 2. The checks `test`, `browser` and `rules` must pass.
-3. Review: read the diff on GitHub, and comment on anything unclear. The author can't approve their own pull request, so reading it is the review until there is a second person.
-4. Merge with **Rebase and merge**, which keeps each commit, then delete the branch.
+3. Review: CodeRabbit comments on the pull request. If it waits to be asked, comment `@coderabbitai review`.
+4. Answer every comment with a fix or a reason.
+5. Read the diff yourself. The author can't approve their own pull request.
+6. Merge with **Rebase and merge**, which keeps each commit. GitHub then deletes the branch.
+
+When a change is done, how feedback is handled and how to undo a release: [STANDARDS](docs/STANDARDS.md).
 
 ## Tests
 ```
@@ -36,7 +40,8 @@ Python 3.11 and Node 22; no packages to install. Add a test with every fix and f
 | Workflow | When | Does |
 |---|---|---|
 | `ci` | Pull requests | Lint, unit and browser tests, commit and changelog rules |
-| `deploy` | Merge to `main`, and daily | The same tests, then publishes and checks the site |
+| `deploy` | Merge to `main`, and daily | The same tests; releases a new version; publishes and checks the site |
+| `security` | Pull requests, merges and weekly | Scans the code with CodeQL |
 | `sources` | Daily | Fails if the timetable ended, BusOne's data changed shape or the map library no longer matches |
 
 Releases: [VERSIONING](docs/VERSIONING.md).

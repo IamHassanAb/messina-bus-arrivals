@@ -1,0 +1,32 @@
+name: A bus time was wrong
+description: The app showed one thing and the street showed another
+title: "Wrong time: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out anything about yourself.
+  - type: input
+    id: stop
+    attributes:
+      label: Stop name or number
+    validations:
+      required: true
+  - type: input
+    id: line
+    attributes:
+      label: Line
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: Date and time you were there
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What the app showed, and what happened
+    validations:
+      required: true
