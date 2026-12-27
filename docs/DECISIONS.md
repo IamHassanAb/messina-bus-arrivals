@@ -39,6 +39,8 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 029 | Semantic Versioning, starting at 0.1.0; 1.0.0 is the public launch ([VERSIONING](VERSIONING.md)) | Accepted 2026-12-27 | One clear rule for what each release may change |
 | 030 | Changes reach `main` only by pull request, with Conventional Commits and passing checks; the sources are checked daily ([CONTRIBUTING](../CONTRIBUTING.md)) | Accepted 2026-12-27 | A review habit, and a change in BusOne, the timetable or the map library is noticed within a day |
 | 031 | Host on Cloudflare Pages from 0.2.0, not GitHub Pages | Accepted 2026-12-27 | A preview link for every pull request serves as staging, and an earlier deployment can be restored from its dashboard. Changes the host in 022 |
+| 032 | The map and 3D libraries come from npm and are served with the site, not from jsDelivr | Accepted 2026-12-27 | The CDN made the browser tests flaky; `package-lock.json` fixes the versions. Changes where the library in 024 comes from |
+| 033 | The site's address is `bus.hassanab.com`, and publishing doesn't wait for ATM's next timetable | Accepted 2026-12-27 | A name of its own, and the site can be tried on real phones now; the page already says when the timetable has ended |
 
 ## How each decision shapes the architecture
 
@@ -74,3 +76,5 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 029 | A version in `package.json`, the page footer and a tag. | Dates as versions: simpler, but say nothing about what changed. |
 | 030 | Three workflows: checks, deploy, sources. Browser tests use an installed Chrome with no packages. | Playwright: better tooling, but brings npm before Vue does. |
 | 031 | A Cloudflare account and a deploy token in GitHub secrets; the daily build publishes there. | GitHub Pages: nothing new to sign up for, but no previews without building them. |
+| 032 | The site serves its own map and 3D code, so no visitor's browser asks a CDN for it. | A CDN: a smaller repository setup, but one more outside service and a hash to keep by hand. |
+| 033 | A DNS record on `hassanab.com` points at the host. The reuse questions to ATM and BusOne still come before 1.0.0. | The free `*.pages.dev` address: no DNS to set up. |
