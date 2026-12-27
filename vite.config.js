@@ -14,6 +14,9 @@ export default defineConfig({
     outDir: '../dist',
     emptyOutDir: true,
     chunkSizeWarningLimit: 1100, // the map library, which loads after the arrivals
-    rolldownOptions: { input: { home: page('index.html'), app: page('app/index.html'), liveTest: page('live-test.html') } },
+    rolldownOptions: { input: {
+      home: page('index.html'), app: page('app/index.html'), contact: page('contact/index.html'),
+      privacy: page('privacy/index.html'), liveTest: page('live-test.html'),
+    } },
   },
 });

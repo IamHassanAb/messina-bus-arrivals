@@ -19,7 +19,7 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 | File | What it does |
 |---|---|
 | `app/index.html`, `src/pages/app.js` | The bus app's page |
-| `index.html` | Sends `/` to the app until there is a Home page |
+| `index.html`, `contact/`, `privacy/` | Home, Contact and Privacy; old `/?stop=` links go on to the app |
 | `src/views/AppView.vue` | Connects the parts |
 | `src/components/` | Header, search, nearby list, live status, departures, map, footer |
 | `src/composables/` | Loading the timetable; the clock that refreshes the page |

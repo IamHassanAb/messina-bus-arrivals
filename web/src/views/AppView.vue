@@ -23,7 +23,7 @@ const SHOWN_ALONE = 8;
 const CLOSE_BY = 3;
 
 const { timetable, problem, load } = useTimetable();
-const { dark, toggle: toggleTheme } = useTheme();
+const { dark } = useTheme();
 const { now, tick } = useClock(() => update());
 const stopId = ref(null); // the stop asked for; its partner is shown with it
 const expanded = reactive(new Set());
@@ -189,7 +189,9 @@ onMounted(start);
 </script>
 
 <template>
-  <SiteHeader :toggle="mapReady" :map-hidden="mapHidden" :dark="dark" @toggle-map="toggleMap" @toggle-theme="toggleTheme" />
+  <SiteHeader current="app">
+    <button id="map-toggle" type="button" :hidden="!mapReady" @click="toggleMap">{{ mapHidden ? 'Show map' : 'Hide map' }}</button>
+  </SiteHeader>
 
   <StopMap
     v-if="timetable" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null" :dark="dark"

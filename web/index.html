@@ -3,11 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Messina bus arrivals</title>
-  <!-- Home comes in step 7. Until then, "/" goes to the app, keeping "?stop=…". -->
-  <script>location.replace('app/' + location.search + location.hash);</script>
+  <title>Messina Bus: when is the next bus?</title>
+  <!-- Old links to a stop were "/?stop=…"; they belong to the app. -->
+  <script>if (new URLSearchParams(location.search).has('stop')) location.replace('app/' + location.search + location.hash);</script>
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/pages.css">
+  <script>try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}</script>
 </head>
 <body>
-  <p><a href="app/">Messina bus arrivals</a></p>
+  <div id="root">
+    <noscript>
+      <h1>Messina Bus</h1><p><a href="app/">Open the live map</a> (it needs JavaScript).</p>
+    </noscript>
+  </div>
+  <script type="module" src="/src/pages/home.js"></script>
 </body>
 </html>
