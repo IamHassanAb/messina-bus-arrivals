@@ -125,7 +125,7 @@ before(async () => {
     ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
 
   let target;
-  for (let i = 0; i < 100 && !target; i += 1) {
+  for (let i = 0; i < 300 && !target; i += 1) { // a busy CI runner can take a minute
     await sleep(200);
     try {
       const port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf-8').split('\n')[0];
