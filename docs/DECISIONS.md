@@ -37,6 +37,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 027 | A private trial may show the Smart Pole beside BusOne, from a local server kept out of the repository | Accepted 2026-12-27 | To learn how often the two differ before asking ATM. Decision 002 still governs the public site |
 | 028 | Vue with Vite for the page and FastAPI for a backend; the backend only adds extras, and arrivals never wait for it. Extends 022 | Accepted 2026-12-27 | Synced favourites, lateness records and the pole comparison need a server; a free one sleeps and takes about a minute to wake |
 | 029 | Semantic Versioning; the current version is 0.1.0 and 1.0.0 is the public launch ([VERSIONING](VERSIONING.md)) | Accepted 2026-12-27 | One clear rule for what each release may change |
+| 030 | Changes reach `main` only by pull request, with Conventional Commits and passing checks; the sources are checked daily ([CONTRIBUTING](../CONTRIBUTING.md)) | Accepted 2026-12-27 | A review habit, and a change in BusOne, the timetable or the map library is noticed within a day |
 
 ## How each decision shapes the architecture
 
@@ -70,3 +71,4 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 027 | Nothing changes in the published site. | A public pole comparison: needs a server and ATM's permission. |
 | 028 | From 0.2.0 a Vite build; from 0.4.0 a server and a database, both optional to the page. | Arrivals computed on the server: a minute's wait after sleep, and no offline use. |
 | 029 | A version in `package.json`, the page footer and a tag. | Dates as versions: simpler, but say nothing about what changed. |
+| 030 | Three workflows: checks, deploy, sources. Browser tests use an installed Chrome with no packages. | Playwright: better tooling, but brings npm before Vue does. |

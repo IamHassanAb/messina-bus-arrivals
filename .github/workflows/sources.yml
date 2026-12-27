@@ -1,0 +1,25 @@
+name: sources
+
+# Has anything the app depends on changed? GitHub emails the owner when this fails.
+on:
+  schedule:
+    - cron: "15 11 * * *"  # midday in Messina, when buses are running
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: python scripts/check_sources.py
+        env:
+          BUSONE_CLIENT: messina-bus-arrivals https://github.com/${{ github.repository }}

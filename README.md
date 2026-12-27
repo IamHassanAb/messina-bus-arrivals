@@ -12,7 +12,7 @@ python -m http.server 8765 --directory site
 ```
 Open `http://localhost:8765/?stop=103`. `live-test.html` checks the live feed.
 
-Tests: `python -m unittest discover -s tests -v`. To compare the browser engine with the Python reference on a real timetable: `python tests/parity.py gtfs.zip`.
+Tests: `python -m unittest discover -s tests -v`, and `node --test tests/e2e.mjs` for the page in Chrome or Edge. To compare the browser engine with the Python reference on a real timetable: `python tests/parity.py gtfs.zip`. Changes go through pull requests: [CONTRIBUTING](CONTRIBUTING.md).
 
 ## Documents (`docs/`)
 | File | Topic |
