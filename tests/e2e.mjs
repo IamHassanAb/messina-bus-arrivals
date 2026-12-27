@@ -198,7 +198,7 @@ async function open(query, options = {}, path = 'app/') {
   const data = fixtures(options);
   if (stubId) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: stubId });
   ({ identifier: stubId } = await send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `(${stubNetwork})(${JSON.stringify(data)}, ${JSON.stringify(options)});`,
+    source: `(${stubNetwork})(${JSON.stringify(data)}, ${JSON.stringify(options)});${options.before ?? ''}`,
   }));
   await send('Network.setBlockedURLs', { urls: options.blocked ?? [] });
   await send('Page.navigate', { url: 'about:blank' });
@@ -494,6 +494,61 @@ describe('stop page', () => {
     await open('', { ready: loaded }, '');
     await js(`[...document.querySelectorAll('main a')].find((a) => a.textContent === 'Open this stop').click()`);
     await until(`location.pathname === '/app/' && location.search === '?stop=103'`, 'the app');
+  });
+
+  // Counts what WebGL is asked to draw, to see whether the picture is moving.
+  const countDraws = `window.draws = 0; for (const name of ['drawArrays', 'drawElements']) {
+    const real = WebGL2RenderingContext.prototype[name];
+    WebGL2RenderingContext.prototype[name] = function (...args) { window.draws++; return real.apply(this, args); };
+  }`;
+  const drawsIn = async (ms) => {
+    const start = await js('window.draws');
+    await sleep(ms);
+    return (await js('window.draws')) - start;
+  };
+  const openHome = (options = {}) => open('', { ready: loaded, ...options }, '');
+
+  it('draws the Strait on Home, and stops when asked or out of sight', async () => {
+    await openHome({ before: countDraws });
+    await until('window.draws > 0', 'the drawing', 40000);
+    assert.ok(await drawsIn(1000) > 0, 'moving');
+    assert.equal(await text('#motion'), 'Pause motion');
+    await click('#motion');
+    await sleep(1500); // the camera settles
+    assert.equal(await drawsIn(1000), 0, 'paused');
+    assert.equal(await text('#motion'), 'Play motion');
+    await click('#motion');
+    assert.ok(await drawsIn(1000) > 0, 'moving again');
+    await js(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))`);
+    assert.equal(await drawsIn(1000), 0, 'hidden tab');
+    assert.deepEqual(errors, []);
+  });
+
+  it('starts still when the device asks for less motion', async () => {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await openHome({ before: countDraws });
+    await until('window.draws > 0', 'the drawing', 40000);
+    await sleep(1500);
+    assert.equal(await text('#motion'), 'Play motion');
+    assert.equal(await drawsIn(1000), 0);
+    await send('Emulation.setEmulatedMedia', { features: [] });
+  });
+
+  const wholeWithoutDrawing = async () => {
+    assert.equal(await js(`document.querySelectorAll('main h2').length`), 6);
+    assert.equal(await js(`document.querySelector('canvas#scene, #motion, .drawn')`), null);
+    assert.deepEqual(errors, []);
+  };
+
+  it('is a complete Home page where the browser cannot draw', async () => {
+    await openHome({ before: 'HTMLCanvasElement.prototype.getContext = () => null;' });
+    await wholeWithoutDrawing();
+  });
+
+  it('is a complete Home page when the drawing will not load', async () => {
+    await openHome({ blocked: ['*/assets/homeScene-*'] });
+    await until(`document.querySelector('canvas#scene') === null`, 'the drawing to be left out');
+    await wholeWithoutDrawing();
   });
 
   // What the Privacy page says, checked against the built site.

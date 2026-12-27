@@ -26,14 +26,53 @@ body > #root > footer { padding: 20px 24px; border-top: 1px solid var(--line); t
   .page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
 
+/* Home: a plain grid of cards. Where the browser can draw, each section gets a screen of its own
+   over the drawing instead (.drawn). */
 .home { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-content: start; }
-.hero { display: flex; flex-direction: column; gap: 20px; padding: clamp(8px, 4vw, 40px) 0; max-width: 620px; }
-.card { display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+.stage { display: flex; flex-direction: column; }
+.copy { display: flex; flex-direction: column; gap: 20px; max-width: 620px; }
+.hero { padding: clamp(8px, 4vw, 40px) 0; }
+.card { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
 .board { margin: 0; }
 @media (min-width: 760px) {
-  .home { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hero { grid-column: 1 / -1; }
+  .home:not(.drawn) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home:not(.drawn) .hero { grid-column: 1 / -1; }
+}
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: -2; }
+#scene-names { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+#scene-names span { position: absolute; transform: translate(-50%, -100%); padding: 2px 8px; font-size: 11px; white-space: nowrap; background: var(--card); border: 1px solid var(--line); border-radius: 3px; }
+#scene-names span::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 12px; background: var(--ink); opacity: .5; }
+/* The header stays on screen over the drawing. */
+#root:has(.drawn) > header { position: sticky; top: 0; z-index: 3; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(8px); }
+#root:has(.drawn) > footer { background: var(--bg); }
+
+.home.drawn { display: block; max-width: none; padding: 0; overflow-x: clip; } /* the soft patch behind the words is wider than they are */
+.drawn .stage { min-height: 100svh; justify-content: center; align-items: flex-start; padding: 48px max(24px, calc((100vw - 1140px) / 2)); }
+.drawn .copy { position: relative; isolation: isolate; max-width: 470px; }
+.drawn .copy::before { content: ''; position: absolute; inset: -60px -90px; z-index: -1; background: radial-gradient(closest-side, var(--bg) 62%, transparent); opacity: .95; }
+.drawn h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1.04; letter-spacing: -.02em; }
+.drawn .card { flex: none; width: min(420px, 100%); background: color-mix(in srgb, var(--card) 96%, transparent); }
+.drawn h2 { font-size: 30px; line-height: 1.15; }
+@media (max-width: 720px), (orientation: portrait) {
+  .drawn .stage { justify-content: flex-end; padding: 130px 16px 24px; }
+  .drawn .hero { justify-content: flex-start; padding-top: 32px; }
+  .drawn .copy { gap: 14px; }
+  .drawn .copy::before { inset: -50px -40px -30px; }
+  .drawn .card { padding: 18px; }
+}
+@media (min-width: 560px) and (orientation: portrait) {
+  .drawn .stage { justify-content: center; }
+  .drawn .hero { justify-content: flex-start; padding-left: 48px; }
+}
+@media (max-height: 500px) {
+  .drawn .stage { padding-top: 24px; }
+  .drawn .copy { gap: 10px; }
+  .drawn h1 { font-size: 36px; }
 }
 @media (min-width: 1700px) {
   body { font-size: 17px; }
+  .drawn h1 { font-size: 96px; }
+  .drawn .copy { max-width: 560px; }
+  .drawn .card { width: 480px; }
 }
