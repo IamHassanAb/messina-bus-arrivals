@@ -1,0 +1,25 @@
+name: Something is broken
+description: A button, the map or a page does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out anything about yourself.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+  - type: input
+    id: device
+    attributes:
+      label: Phone or computer, and browser
+  - type: input
+    id: version
+    attributes:
+      label: App version (at the bottom of the page)
