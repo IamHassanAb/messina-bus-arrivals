@@ -37,7 +37,7 @@ npm run coverage                          # how much of src/lib the tests reach
 npm run size                              # the built site against its size limits
 python scripts/check_sources.py           # the real services; reads each once
 ```
-Python 3.11 and Node 22.12 or newer; run `npm ci` once. Add a test with every fix and feature.
+Python 3.11 and Node 22.13 or newer; run `npm ci` once. Add a test with every fix and feature.
 
 ## What runs on GitHub
 | Workflow | When | Does |

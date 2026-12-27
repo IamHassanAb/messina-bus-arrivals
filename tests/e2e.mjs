@@ -267,6 +267,17 @@ describe('stop page', () => {
     });
   }
 
+  it('has no accessibility violations on the live feed test page', async () => {
+    await open('', { ready: `document.getElementById('result').textContent.startsWith('PASS')` }, 'live-test.html');
+    await js(AXE);
+    const { result } = await send('Runtime.evaluate', {
+      expression: `axe.run().then(({ violations }) => violations.map((v) => v.id))`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    assert.deepEqual(result.value, []);
+  });
+
   it('offers a problem report by email', async () => {
     await open('');
     const link = await js(`[...document.querySelectorAll('footer a')].find((a) => a.textContent === 'Report a problem')?.href`);
