@@ -9,7 +9,7 @@ reviews:
   path_instructions:
     - path: "site/**"
       instructions: >-
-        Flag anything that sends rider data to a new third party, inserts outside text as HTML, or
+        Flag anything that sends user data to a new third party, inserts outside text as HTML, or
         can leave the page empty without saying why.
     - path: "scripts/**"
       instructions: >-
