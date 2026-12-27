@@ -1,6 +1,6 @@
 # The website
 
-A phone-first page for ATM Messina bus stops: a map, the next buses at a stop with live times where available, the buses on their way to it, and the stops near you. It is plain HTML, CSS and JavaScript built by Vite, with no framework yet and no server of its own. What gets published is the built `dist/` folder.
+A phone-first page for ATM Messina bus stops: a map, the next buses at a stop with live times where available, the buses on their way to it, and the stops near you. It is built with Vue and Vite in plain JavaScript, with no server of its own. What gets published is the built `dist/` folder.
 
 Buses only. The full-day timetable is not built yet.
 
@@ -11,15 +11,20 @@ npm ci
 python scripts/build_snapshot.py
 npm run dev
 ```
-Open the address it prints, with `?stop=103` for one stop. `live-test.html` checks that the browser can reach the live feed. `npm run build` then `npm run preview` shows the site as it will be published.
+Open the address it prints, then `/app/?stop=103` for one stop. `live-test.html` checks that the browser can reach the live feed. `npm run build` then `npm run preview` shows the site as it will be published.
 
 To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the network address it prints. "Near me" needs HTTPS or `localhost`, so it won't work this way.
 
 ## Files
 | File | What it does |
 |---|---|
-| `index.html`, `src/styles/base.css` | The page |
-| `src/pages/app.js` | Connects the parts and draws the page |
+| `app/index.html`, `src/pages/app.js` | The bus app's page |
+| `index.html` | Sends `/` to the app until there is a Home page |
+| `src/views/AppView.vue` | Connects the parts |
+| `src/components/` | Header, search, nearby list, live status, departures, map, footer |
+| `src/composables/` | Loading the timetable; the clock that refreshes the page |
+| `src/styles/base.css` | Styles |
+| `src/lib/board.js`, `format.js` | What a stop's board says |
 | `src/lib/engine.js` | Scheduled departures from the timetable |
 | `src/lib/live.js` | Lays live predictions over them |
 | `src/lib/feed.js` | Fetches the live feeds |

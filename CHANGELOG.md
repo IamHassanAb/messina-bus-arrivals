@@ -6,6 +6,7 @@ Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 - The page footer has a "Report a problem" email link.
 - The map library comes from the site itself, no longer from jsDelivr.
 - Screen readers find the map as a named region.
+- The app is rebuilt with Vue and lives at `/app/`. It works as before, and old `?stop=` links still open.
 
 ## 0.1.2 (2026-12-27)
 - From the day after ATM's timetable ends, the page says so, even if a few later dates have been added.

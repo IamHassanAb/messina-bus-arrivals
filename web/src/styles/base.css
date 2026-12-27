@@ -37,6 +37,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .details { font-size: .85rem; opacity: .75; margin: 0; }
 
 /* The app page: the map stays put and only the panel below it scrolls. */
+#root { display: contents; }
 body.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 .app header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem 1rem; }
 .app header h1 { margin: 0; font-size: 1.15rem; }
