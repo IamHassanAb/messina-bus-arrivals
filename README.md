@@ -5,7 +5,7 @@ A web app for ATM Messina bus stops: pick a stop, see the timetable and live arr
 Open source ([MIT](LICENSE)) and run best-effort by one person: no support or uptime promises, and anyone is welcome to run their own copy.
 
 ## Run it locally
-Needs Python 3.11 and Node 22.12 or newer.
+Needs Python 3.11 and Node 22.13 or newer.
 ```
 npm ci
 python scripts/build_snapshot.py
