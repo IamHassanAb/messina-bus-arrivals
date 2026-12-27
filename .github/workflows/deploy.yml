@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# One run at a time, in the order they started, so an older build never lands on top of a newer one.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
