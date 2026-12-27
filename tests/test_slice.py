@@ -1,5 +1,4 @@
 """python -m unittest discover -s tests -v   (needs Node for the engine check)"""
-import json
 import subprocess
 import sys
 import tempfile
