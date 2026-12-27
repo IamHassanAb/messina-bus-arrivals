@@ -7,6 +7,7 @@ const gzipped = (path) => gzipSync(readFileSync(new URL(path, dist))).length;
 
 // In KiB. Set a little above what the first build measured; raise one only with a reason.
 const LIMITS = {
+  'the home page': 40,
   'the arrivals page, before the map': 40, // of which Vue is about 25
   'the map, loaded afterwards': 310,
 };
@@ -19,6 +20,7 @@ function firstLoad(page) {
 
 const total = (files) => files.reduce((sum, file) => sum + gzipped(file), 0) / 1024;
 const sizes = {
+  'the home page': total(firstLoad('index.html')),
   'the arrivals page, before the map': total(firstLoad('app/index.html')),
   'the map, loaded afterwards': total(readdirSync(new URL('assets/', dist))
     .filter((name) => name.startsWith('stopMap-')).map((name) => `assets/${name}`)),

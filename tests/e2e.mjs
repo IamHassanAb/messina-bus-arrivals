@@ -458,6 +458,60 @@ describe('stop page', () => {
     });
   }
 
+  const OTHER_PAGES = [['home', ''], ['contact', 'contact/'], ['privacy', 'privacy/']];
+  const loaded = `document.querySelector('main h1') !== null`;
+
+  for (const [name, path] of OTHER_PAGES) {
+    it(`shows the ${name} page without accessibility violations`, async () => {
+      for (const scheme of ['light', 'dark']) {
+        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+        await open('', { ready: loaded }, path);
+        await js(AXE);
+        const { result } = await send('Runtime.evaluate', {
+          expression: `axe.run().then(({ violations }) => violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ')).join(', ')))`,
+          awaitPromise: true,
+          returnByValue: true,
+        });
+        assert.deepEqual(result.value, [], scheme);
+      }
+      await send('Emulation.setEmulatedMedia', { features: [] });
+      assert.equal(await text('nav a[aria-current="page"]'), name[0].toUpperCase() + name.slice(1));
+      assert.deepEqual(errors, []);
+    });
+
+    it(`fits the ${name} page on every screen`, async () => {
+      for (const [width, height] of [[320, 640], [390, 844], [844, 390], [820, 1180], [1366, 768], [1920, 1080]]) {
+        await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 900 });
+        await open('', { ready: loaded }, path);
+        assert.equal(await js('document.documentElement.scrollWidth - document.documentElement.clientWidth'), 0, `${width}×${height}`);
+      }
+      await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    });
+  }
+
+  it('links Home to the stop by the university', async () => {
+    await open('', { ready: loaded }, '');
+    await js(`[...document.querySelectorAll('main a')].find((a) => a.textContent === 'Open this stop').click()`);
+    await until(`location.pathname === '/app/' && location.search === '?stop=103'`, 'the app');
+  });
+
+  // What the Privacy page says, checked against the built site.
+  it('asks nothing of other servers beyond BusOne and the map, and keeps no cookies', async () => {
+    const asked = new Set();
+    socket.addEventListener('message', ({ data }) => {
+      const { method, params } = JSON.parse(data);
+      if (method === 'Network.requestWillBeSent' && params.request.url.startsWith('http')) asked.add(new URL(params.request.url).host);
+    });
+    await open('?stop=1');
+    await statusIs('Live from BusOne');
+    await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
+    assert.deepEqual([...asked], [new URL(base).host]); // BusOne and the map tiles are stubbed below
+    const hosts = await js(`[...new Set(window.busoneCalls.map((url) => new URL(url).host + new URL(url).search))]`);
+    assert.deepEqual(hosts, ['proxy.busone.app']); // and no stop in the address
+    assert.equal(await js('document.cookie'), '');
+    assert.deepEqual(await js('Object.keys(localStorage)'), []);
+  });
+
   it('offers a problem report by email', async () => {
     await open('');
     const link = await js(`[...document.querySelectorAll('footer a')].find((a) => a.textContent === 'Report a problem')?.href`);

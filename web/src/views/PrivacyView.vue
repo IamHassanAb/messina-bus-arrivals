@@ -1,0 +1,43 @@
+<script setup>
+// Every statement here is about what the built site does; a browser test checks the main ones.
+import SiteFooter from '../components/SiteFooter.vue';
+import SiteHeader from '../components/SiteHeader.vue';
+</script>
+
+<template>
+  <SiteHeader current="privacy" />
+  <main class="page">
+    <div class="intro">
+      <p class="prompt" aria-hidden="true">$ privacy</p>
+      <h1>What leaves your phone or laptop</h1>
+      <p class="muted">No accounts, no cookies, no analytics.</p>
+    </div>
+    <div class="tiles">
+      <section class="tile">
+        <h2>Your location</h2>
+        <p>Used in your browser to find the stops near you. The app does not send it. The map then centres on you, so the map images it loads show roughly where you are.</p>
+      </section>
+      <section class="tile">
+        <h2>Live times</h2>
+        <p>The app asks BusOne for the whole city's live data every 30 seconds while a stop is on screen, naming this project and the page's address. BusOne is not told which stop you picked.</p>
+      </section>
+      <section class="tile">
+        <h2>The map</h2>
+        <p>OpenFreeMap serves the map images around the area you look at.</p>
+      </section>
+      <section class="tile">
+        <h2>The site itself</h2>
+        <p>Cloudflare hosts it and sees the address you open, which can include a stop number. Fonts and code are served from here too.</p>
+      </section>
+      <section class="tile">
+        <h2>Kept on your device</h2>
+        <p>Only your light or dark choice, if you use the switch.</p>
+      </section>
+      <section class="tile">
+        <h2>Questions</h2>
+        <p>BusOne, OpenFreeMap and Cloudflare each see your IP address, as any website does. Write to <a href="mailto:hello@hassanab.com">hello@hassanab.com</a>.</p>
+      </section>
+    </div>
+  </main>
+  <SiteFooter />
+</template>
