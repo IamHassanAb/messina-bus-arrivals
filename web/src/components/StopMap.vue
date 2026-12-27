@@ -1,6 +1,6 @@
 <script setup>
 // The map. The library loads after the arrivals, and the page works if it never does.
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps({
   places: { type: Array, required: true },
@@ -19,19 +19,23 @@ onMounted(async () => {
   try {
     const { createStopMap } = await import('../map/stopMap.js');
     if (gone) return;
+    const { dark } = props;
     map = await createStopMap(container.value, props.places, {
       start: props.start,
-      dark: props.dark,
+      dark,
       onTap: (hits) => emit('tap', hits),
       onZoom: (hidden) => { zoomedOut.value = hidden; },
     });
-    if (gone) map.remove(); // replaced while it was loading
-    else emit('ready');
+    if (gone) return map.remove(); // left while it was loading
+    if (props.dark !== dark) map.setTheme(props.dark); // switched while it was loading
+    emit('ready');
   } catch (error) {
     console.warn('Map unavailable:', error);
     failed.value = true;
   }
 });
+
+watch(() => props.dark, (value) => map?.setTheme(value));
 
 onUnmounted(() => {
   gone = true;

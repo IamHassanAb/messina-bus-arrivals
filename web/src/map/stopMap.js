@@ -10,6 +10,15 @@ export const DOTS_ZOOM = 13; // below this, no stops
 export const STOPS_ZOOM = 15; // from here, stops can be tapped
 const TAP_PIXELS = 22; // half of a 44 px finger target
 
+/** The page's colours (styles/tokens.css), worked out for the theme that is on now. */
+function token(name) {
+  const probe = document.body.appendChild(document.createElement('i'));
+  probe.style.color = `var(${name})`;
+  const colour = getComputedStyle(probe).color;
+  probe.remove();
+  return colour;
+}
+
 /** The background style, or a blank one so the stops still show without tiles. */
 async function backgroundStyle(dark) {
   try {
@@ -17,8 +26,7 @@ async function backgroundStyle(dark) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.json();
   } catch {
-    const colour = dark ? '#1b1b1b' : '#eeeeee';
-    return { version: 8, sources: {}, layers: [{ id: 'blank', type: 'background', paint: { 'background-color': colour } }] };
+    return { version: 8, sources: {}, layers: [{ id: 'blank', type: 'background', paint: { 'background-color': token('--bg') } }] };
   }
 }
 
@@ -46,37 +54,41 @@ export async function createStopMap(container, places, { start, dark, onTap, onZ
     maxZoom: 19,
   });
   map.addControl(new maplibregl.NavigationControl(), 'top-right');
-  await new Promise((resolve) => map.once('style.load', resolve));
 
-  map.addSource('places', {
-    type: 'geojson',
-    data: points(places.map(({ lon, lat, ids }, index) => ({ lon, lat, index, pair: ids.length > 1 }))),
-  });
-  map.addSource('selected', { type: 'geojson', data: points(start ? [start] : []) });
-  map.addSource('user', { type: 'geojson', data: points([]) });
-
-  // The page's colours (styles/tokens.css), worked out for this theme.
-  const probe = document.body.appendChild(document.createElement('i'));
-  const token = (name) => {
-    probe.style.color = `var(${name})`;
-    return getComputedStyle(probe).color;
-  };
-  const [dot, ring, chosen] = [token('--sage'), token('--bg'), token('--warm-solid')];
-  probe.remove();
-  map.addLayer(circle('dots', 'places', { 'circle-radius': 3, 'circle-color': dot },
-    { minzoom: DOTS_ZOOM, maxzoom: STOPS_ZOOM }));
-  map.addLayer(circle('stops', 'places', {
-    'circle-radius': ['case', ['get', 'pair'], 10, 8],
-    'circle-color': dot,
-    'circle-stroke-color': ring,
-    'circle-stroke-width': ['case', ['get', 'pair'], 4, 2],
-  }, { minzoom: STOPS_ZOOM }));
-  map.addLayer(circle('selected', 'selected', {
-    'circle-radius': 12, 'circle-color': chosen, 'circle-stroke-color': ring, 'circle-stroke-width': 3,
-  }));
-  map.addLayer(circle('user', 'user', {
-    'circle-radius': 8, 'circle-color': '#00a152', 'circle-stroke-color': ring, 'circle-stroke-width': 3,
-  }));
+  let selected = start ? [start] : [];
+  let user = [];
+  /** Our stops and markers, on top of whichever background style is loaded. */
+  function addStops() {
+    if (map.getSource('places')) return;
+    map.addSource('places', {
+      type: 'geojson',
+      data: points(places.map(({ lon, lat, ids }, index) => ({ lon, lat, index, pair: ids.length > 1 }))),
+    });
+    map.addSource('selected', { type: 'geojson', data: points(selected) });
+    map.addSource('user', { type: 'geojson', data: points(user) });
+    const [dot, ring, chosen] = [token('--sage'), token('--bg'), token('--warm-solid')];
+    map.addLayer(circle('dots', 'places', { 'circle-radius': 3, 'circle-color': dot },
+      { minzoom: DOTS_ZOOM, maxzoom: STOPS_ZOOM }));
+    map.addLayer(circle('stops', 'places', {
+      'circle-radius': ['case', ['get', 'pair'], 10, 8],
+      'circle-color': dot,
+      'circle-stroke-color': ring,
+      'circle-stroke-width': ['case', ['get', 'pair'], 4, 2],
+    }, { minzoom: STOPS_ZOOM }));
+    map.addLayer(circle('selected', 'selected', {
+      'circle-radius': 12, 'circle-color': chosen, 'circle-stroke-color': ring, 'circle-stroke-width': 3,
+    }));
+    map.addLayer(circle('user', 'user', {
+      'circle-radius': 8, 'circle-color': '#00a152', 'circle-stroke-color': ring, 'circle-stroke-width': 3,
+    }));
+  }
+  try {
+    await new Promise((resolve) => map.once('style.load', resolve));
+    addStops();
+  } catch (error) {
+    map.remove(); // a half-made map would keep its WebGL context
+    throw error;
+  }
 
   const zoomChanged = () => onZoom(map.getZoom() < DOTS_ZOOM);
   map.on('zoomend', zoomChanged);
@@ -84,6 +96,7 @@ export async function createStopMap(container, places, { start, dark, onTap, onZ
 
   map.on('click', ({ point, lngLat, originalEvent }) => {
     if (originalEvent.target.closest?.('.bus')) return; // a bus was tapped, not a stop
+    if (!map.getLayer('stops')) return; // between two styles
     const box = [[point.x - TAP_PIXELS, point.y - TAP_PIXELS], [point.x + TAP_PIXELS, point.y + TAP_PIXELS]];
     const found = map.queryRenderedFeatures(box, { layers: ['dots', 'stops'] });
     if (!found.length) return;
@@ -152,17 +165,33 @@ export async function createStopMap(container, places, { start, dark, onTap, onZ
     pointArrows();
   }
 
+  let theme = 0; // the latest change of theme wins
+  let removed = false;
   return {
+    /** Changes the colours in place, so the view, the buses and the user's marker stay. */
+    async setTheme(nowDark) {
+      theme += 1;
+      const mine = theme;
+      const next = await backgroundStyle(nowDark);
+      if (removed || mine !== theme) return;
+      map.once('style.load', addStops);
+      map.setStyle(next, { diff: false });
+    },
     select(place) {
-      map.getSource('selected').setData(points([{ lon: place.lon, lat: place.lat }]));
+      selected = [{ lon: place.lon, lat: place.lat }];
+      map.getSource('selected')?.setData(points(selected));
       map.easeTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), STOPS_ZOOM) });
     },
     showUser(lat, lon) {
-      map.getSource('user').setData(points([{ lon, lat }]));
+      user = [{ lon, lat }];
+      map.getSource('user')?.setData(points(user));
       map.easeTo({ center: [lon, lat], zoom: STOPS_ZOOM });
     },
     resize() { map.resize(); },
-    remove() { map.remove(); },
+    remove() {
+      removed = true;
+      map.remove();
+    },
     showBuses,
     fit(place, list) {
       const bounds = new maplibregl.LngLatBounds([place.lon, place.lat], [place.lon, place.lat]);
