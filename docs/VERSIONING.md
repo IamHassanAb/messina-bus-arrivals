@@ -13,9 +13,9 @@ The app follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PA
 ## Releasing
 Every pull request that changes the app adds a line under "Unreleased" in [CHANGELOG](../CHANGELOG.md). To release:
 
-1. On a `chore/release-X.Y.Z` branch, set the version in `package.json` and in the footer of `site/index.html` (a test fails if they differ), and give the "Unreleased" section the version and date.
+1. On a `chore/release-X.Y.Z` branch, set the version in `package.json` and in the footer of `site/index.html` (a test fails if they differ), and give the "Unreleased" section the version and date, all in one commit.
 2. Merge it by pull request ([CONTRIBUTING](../CONTRIBUTING.md)).
-3. After the tests pass on `main`, the `deploy` workflow tags `vX.Y.Z` and publishes a GitHub release with that section as its notes.
+3. After the tests pass on `main`, the `deploy` workflow tags the commit that set the version `vX.Y.Z` and publishes a GitHub release with that section as its notes.
 
 ## Numbers that are separate
 - `format` in `data/snapshot.json` counts changes to the data file's layout.

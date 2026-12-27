@@ -1,12 +1,11 @@
-"""Tags and publishes a GitHub release when package.json names a version that has no tag.
+"""Publishes a GitHub release when package.json names a version that has none.
 
 Run by the deploy workflow after the tests pass on main. The notes are that version's section of
-CHANGELOG.md.
+CHANGELOG.md. A missing tag is created on the commit that set the version.
 """
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 import sys
@@ -25,19 +24,28 @@ def notes(changelog: str, wanted: str) -> str:
     return section.group(1).strip() if section else ""
 
 
+def released(tag: str) -> bool:
+    """A tag alone is not enough: versions tagged by hand have no release yet."""
+    return subprocess.run(["gh", "release", "view", tag], capture_output=True).returncode == 0
+
+
+def version_commit() -> str:
+    """So that a later merge, finishing its tests first, cannot take the tag."""
+    return subprocess.run(["git", "log", "-1", "--format=%H", '-G"version":', "--", "package.json"],
+                          check=True, capture_output=True, encoding="utf-8", cwd=ROOT).stdout.strip()
+
+
 def main() -> int:
     wanted = version()
     tag = f"v{wanted}"
-    tagged = subprocess.run(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"],
-                            check=True, capture_output=True, encoding="utf-8").stdout
-    if tagged.strip():
+    if released(tag):
         print(f"{tag} is already released")
         return 0
     text = notes((ROOT / "CHANGELOG.md").read_text("utf-8"), wanted)
     if not text:
         print(f"CHANGELOG.md has no section for {wanted}", file=sys.stderr)
         return 1
-    subprocess.run(["gh", "release", "create", tag, "--target", os.environ["GITHUB_SHA"],
+    subprocess.run(["gh", "release", "create", tag, "--target", version_commit(),
                     "--title", tag, "--notes-file", "-"], check=True, input=text, encoding="utf-8")
     return 0
 
