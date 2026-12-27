@@ -37,46 +37,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  deploy:
+  publish:
     needs: ci
-    # Off until the repository variable DEPLOY_PAGES is set to true.
-    if: vars.DEPLOY_PAGES == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    # Off until the repository variable DEPLOY_SITE is set to true.
+    if: vars.DEPLOY_SITE == 'true' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/publish.yml
+    with:
+      branch: main
+      environment: production
+    secrets: inherit
     concurrency:
-      group: pages
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      # An ended timetable is reported by the sources workflow; code must still ship.
-      - run: python scripts/build_snapshot.py --allow-expired
-        env:
-          BUSONE_CLIENT: messina-bus-arrivals https://github.com/${{ github.repository }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: npm
-      - run: npm ci
-      - id: pages
-        uses: actions/configure-pages@v6
-      # GitHub Pages serves a project from a subfolder.
-      - run: npm run build -- --base "${{ steps.pages.outputs.base_path }}/"
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-      - id: deployment
-        uses: actions/deploy-pages@v5
-      - name: Check the published site
-        run: |
-          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors "$SITE" > /dev/null
-          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors "${SITE}data/snapshot.json" > /dev/null
-        env:
-          SITE: ${{ steps.deployment.outputs.page_url }}
+      group: publish
+      cancel-in-progress: false

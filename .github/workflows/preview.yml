@@ -1,0 +1,22 @@
+name: preview
+
+# A copy of the site for each pull request, linked from the pull request itself.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    # Forks and Dependabot are not given the secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    uses: ./.github/workflows/publish.yml
+    with:
+      branch: ${{ github.head_ref }}
+      environment: preview
+    secrets: inherit
