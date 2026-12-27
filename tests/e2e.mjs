@@ -1,0 +1,224 @@
+// The real page in a real browser: node --test tests/e2e.mjs
+// Timetable and BusOne are stubbed, so results don't depend on the time of day or on their servers.
+// The map library itself comes from jsDelivr. Needs Chrome or Edge (or set CHROME_BIN); no packages.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { addDays, romeNow } from '../site/engine.js';
+
+const SITE = fileURLToPath(new URL('../site/', import.meta.url));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const BROWSERS = [
+  process.env.CHROME_BIN,
+  '/usr/bin/google-chrome',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A small timetable and live feed around the present moment. */
+function fixtures() {
+  const epoch = Math.floor(Date.now() / 1000);
+  const { date, secs } = romeNow(new Date(epoch * 1000));
+  const startDate = date.replaceAll('-', '');
+  return {
+    snapshot: {
+      format: 1,
+      meta: { built_at: `${date}T00:00:00Z`, valid_from: addDays(date, -1), valid_to: addDays(date, 1), provisional: false },
+      stops: { 1: ['Alpha Street', 38.19, 15.55], 2: ['Beta Square', 38.195, 15.554] },
+      routes: { r: ['8', '', '#c62828', '#ffffff'] },
+      trips: { t1: ['r', 'daily', 'Port'], t2: ['r', 'daily', 'Port'] },
+      departures: { 1: [[secs + 300, 't1', 2], [secs + 900, 't2', 2]], 2: [[secs + 420, 't1', 3]] },
+      calendar: { daily: ['1111111', addDays(date, -1), addDays(date, 1)] },
+      calendar_dates: {},
+    },
+    updates: {
+      header: { timestamp: epoch },
+      entity: [{ id: 'u1', trip_update: {
+        trip: { trip_id: 't1', start_date: startDate },
+        stop_time_update: [{ stop_sequence: 2, arrival: { time: epoch + 480, uncertainty: 30 } }],
+      } }],
+    },
+    vehicles: {
+      header: { timestamp: epoch },
+      entity: [{ id: 'bus1', vehicle: {
+        trip: { trip_id: 't1' }, current_stop_sequence: 1, current_status: 'IN_TRANSIT_TO', timestamp: epoch - 30,
+        position: { latitude: 38.188, longitude: 15.549, bearing: 45 },
+      } }],
+    },
+  };
+}
+
+// Runs in the page before its own scripts. Kept self-contained: it is sent as text.
+function stubNetwork(data, { busoneDown, liveOff }) {
+  const real = window.fetch;
+  window.busoneCalls = [];
+  const reply = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
+  window.fetch = (input, init) => {
+    const url = String(input.url ?? input);
+    if (url.includes('proxy.busone.app')) {
+      window.busoneCalls.push(url);
+      if (busoneDown) return reply({}, 503);
+      return reply(url.includes('vehicle-positions') ? data.vehicles : data.updates);
+    }
+    if (url.endsWith('data/snapshot.json')) return reply(data.snapshot);
+    if (url.endsWith('data/config.json')) return reply({ live_overlay: !liveOff });
+    if (url.startsWith('https://tiles.openfreemap.org/')) return reply({ version: 8, sources: {}, layers: [] });
+    return real(input, init);
+  };
+}
+
+let server;
+let browser;
+let profile;
+let socket;
+let base;
+let send;
+let errors = [];
+
+before(async () => {
+  server = createServer((request, response) => {
+    const path = normalize(new URL(request.url, 'http://x').pathname).replace(/^[\\/]+/, '') || 'index.html';
+    try {
+      const body = readFileSync(join(SITE, path));
+      response.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(body);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${server.address().port}/`;
+
+  const binary = BROWSERS.find((path) => path && existsSync(path));
+  assert.ok(binary, 'No Chrome or Edge found; set CHROME_BIN');
+  profile = mkdtempSync(join(tmpdir(), 'e2e-'));
+  browser = spawn(binary, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run',
+    '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
+    ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
+
+  let target;
+  for (let i = 0; i < 100 && !target; i += 1) {
+    await sleep(200);
+    try {
+      const port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf-8').split('\n')[0];
+      target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
+    } catch { /* not up yet */ }
+  }
+  assert.ok(target, 'The browser did not start');
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve) => { socket.onopen = resolve; });
+  let next = 0;
+  const waiting = new Map();
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.id) waiting.get(message.id)(message);
+    else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description);
+  };
+  send = (method, params = {}) => new Promise((resolve, reject) => {
+    next += 1;
+    waiting.set(next, (m) => (m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)));
+    socket.send(JSON.stringify({ id: next, method, params }));
+  });
+  await send('Page.enable');
+  await send('Page.bringToFront');
+  await send('Runtime.enable');
+  await send('Network.enable');
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+});
+
+after(async () => {
+  socket?.close();
+  browser?.kill();
+  server?.close();
+  await sleep(500); // the browser lets go of its files
+  try { rmSync(profile, { recursive: true, force: true }); } catch { /* left for the system to clean */ }
+});
+
+const js = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+
+async function until(expression, what, ms = 20000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await js(expression)) return;
+    await sleep(200);
+  }
+  assert.fail(`timed out waiting for ${what}`);
+}
+
+let stubId;
+async function open(query, options = {}) {
+  errors = [];
+  if (stubId) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: stubId });
+  ({ identifier: stubId } = await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(${stubNetwork})(${JSON.stringify(fixtures())}, ${JSON.stringify(options)});`,
+  }));
+  await send('Network.setBlockedURLs', { urls: options.blocked ?? [] });
+  await send('Page.navigate', { url: 'about:blank' });
+  await send('Page.navigate', { url: base + query });
+  await until(`Boolean(document.getElementById('app') && !document.getElementById('app').hidden)`, 'the page');
+}
+
+const rows = () => js(`[...document.querySelectorAll('#stop li')].map((row) => row.innerText.replace(/\\s+/g, ' '))`);
+const status = () => js(`document.querySelector('.live-status')?.textContent`);
+const statusIs = (text) => until(`document.querySelector('.live-status')?.textContent.startsWith(${JSON.stringify(text)})`, text);
+
+describe('stop page', () => {
+  it('shows live and scheduled times', async () => {
+    await open('?stop=1');
+    await statusIs('Live from BusOne');
+    const [first, second] = await rows();
+    assert.match(first, /^8 Port .*live · 3 min late$/);
+    assert.match(second, /^8 Port .*scheduled$/);
+    assert.deepEqual(errors, []);
+  });
+
+  it('draws the bus on its way', async () => {
+    await open('?stop=1');
+    await until(`document.querySelector('.bus') !== null`, 'a bus on the map', 40000);
+    assert.match(await js(`document.querySelector('.bus').getAttribute('aria-label')`),
+      /^Line 8 to Port · 1 stop before this one · seen \d+ s ago$/);
+    assert.deepEqual(errors, []);
+  });
+
+  it('keeps the timetable when BusOne is down', async () => {
+    await open('?stop=1', { busoneDown: true });
+    await statusIs('No live times');
+    const shown = await rows();
+    assert.equal(shown.length, 2);
+    assert.ok(shown.every((row) => row.endsWith('scheduled')));
+    assert.deepEqual(errors, []);
+  });
+
+  it('sends nothing to BusOne when live data is switched off', async () => {
+    await open('?stop=1', { liveOff: true });
+    await statusIs('Live times are switched off');
+    await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
+    await sleep(1000);
+    assert.equal(await js('window.busoneCalls.length'), 0);
+  });
+
+  it('works without the map library', async () => {
+    await open('?stop=1', { blocked: ['*cdn.jsdelivr.net*'] });
+    await statusIs('Live from BusOne');
+    await until(`document.getElementById('map-area').hidden`, 'the map area to go');
+    assert.equal((await rows()).length, 2);
+    assert.deepEqual(errors, []);
+  });
+
+  it('finds a stop typed in the search box', async () => {
+    await open('');
+    assert.equal(await status(), undefined);
+    await js(`const box = document.getElementById('search'); box.value = '1'; box.dispatchEvent(new Event('input'))`);
+    await until(`location.search === '?stop=1'`, 'the address to change');
+    assert.equal(await js(`document.querySelector('#stop h2').textContent`), 'Alpha Street');
+    assert.deepEqual(errors, []);
+  });
+});
