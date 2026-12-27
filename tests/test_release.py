@@ -1,4 +1,6 @@
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -50,7 +52,24 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(command[command.index("--target") + 1], "abc123")
 
     def test_finds_the_version_commit(self):
-        self.assertRegex(release.version_commit(), r"^[0-9a-f]{40}$")
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                settings = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+                return subprocess.run(["git", *settings, *args], cwd=folder, check=True,
+                                      capture_output=True, encoding="utf-8").stdout.strip()
+
+            def commit(*lines):
+                Path(folder, "package.json").write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")
+                git("add", "package.json")
+                git("commit", "--quiet", "--message", "change")
+                return git("rev-parse", "HEAD")
+
+            git("init", "--quiet")
+            commit('"version": "0.1.0"')
+            bump = commit('"version": "0.2.0"')
+            commit('"version": "0.2.0"', '"private": true')  # touches the version line, keeps the number
+            with mock.patch.object(release, "ROOT", Path(folder)):
+                self.assertEqual(release.version_commit(), bump)
 
 
 if __name__ == "__main__":

@@ -31,7 +31,8 @@ def released(tag: str) -> bool:
 
 def version_commit() -> str:
     """So that a later merge, finishing its tests first, cannot take the tag."""
-    return subprocess.run(["git", "log", "-1", "--format=%H", '-G"version":', "--", "package.json"],
+    # -S looks for this number appearing, so moving or reformatting the line does not count.
+    return subprocess.run(["git", "log", "-1", "--format=%H", f'-S"version": "{version()}"', "--", "package.json"],
                           check=True, capture_output=True, encoding="utf-8", cwd=ROOT).stdout.strip()
 
 
