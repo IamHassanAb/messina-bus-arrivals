@@ -41,6 +41,7 @@ Python 3.11 and Node 22.12 or newer; run `npm ci` once. Add a test with every fi
 |---|---|---|
 | `ci` | Pull requests | Lint, unit and browser tests, commit and changelog rules |
 | `deploy` | Merge to `main`, and daily | The same tests; releases a new version; publishes and checks the site |
+| `preview` | Pull requests from a branch of this repository | Publishes a copy and links it from the pull request |
 | `security` | Pull requests, merges and weekly | Scans the code with CodeQL |
 | `sources` | Daily | Fails if the timetable ended, BusOne's data changed shape or a map style is gone |
 

@@ -12,7 +12,7 @@ A static web app that combines ATM's published timetable with BusOne's live upda
 ```mermaid
 flowchart LR
   GH[GitHub Actions, daily] -->|download| BZ[BusOne gtfs.zip]
-  GH -->|validate, build snapshot, deploy| PG[GitHub Pages: site + data]
+  GH -->|validate, build snapshot, deploy| PG[Cloudflare Pages: site + data]
   U[Phone browser] -->|site, snapshot, config| PG
   U -->|live feed, direct| BO[BusOne GTFS-RT]
   U -->|map tiles| OF[OpenFreeMap]
@@ -26,9 +26,9 @@ The ATM Smart Pole is not part of the system. Only separate validation tooling u
 |---|---|---|---|
 | Build job | Download, validate, build the snapshot, deploy | Python script | GitHub Actions: daily, and on every change to `main` |
 | Web app | Map (MapLibre), stop pages, arrival engine, live overlay | Static HTML, CSS and JavaScript | The phone's browser |
-| Hosting | Serves the app, snapshot and config | Static files | GitHub Pages |
+| Hosting | Serves the app, snapshot and config | Static files | Cloudflare Pages |
 | Map services | Map library and background tiles; optional | OpenFreeMap | Third parties |
-| Config file | Switches the live overlay off | JSON in the repository | GitHub Pages |
+| Config file | Switches the live overlay off | JSON in the repository | Cloudflare Pages |
 
 ## 4. Flows
 
@@ -55,10 +55,10 @@ The ATM Smart Pole is not part of the system. Only separate validation tooling u
 A `provisional` calendar adds a warning on top of any of these. A map that cannot load is hidden; without tiles, stops show on a blank background.
 
 ## 6. Deployment
-One environment: the GitHub repository with Pages enabled. To run a copy, fork it and enable Pages and the workflow. The identification sent to BusOne is the project's name and repository URL, never a person's address.
+GitHub Actions builds the site and uploads it to Cloudflare Pages: `main` is the site, and each pull request gets a preview. To run a copy, fork it and add your own Cloudflare secrets ([web/README](../web/README.md#publish-your-own-copy)). The identification sent to BusOne is the project's name and repository URL, never a person's address.
 
 ## 7. Constraints that shape the design
-- GitHub Pages serves static files only and has usage limits ([GitHub](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)).
+- Cloudflare Pages serves static files; the free plan has limits on builds and file sizes ([Cloudflare](https://developers.cloudflare.com/pages/platform/limits/)).
 - Every open page polls BusOne itself. If BusOne objects, add a shared cache or move to the backend in [OPTIONS](OPTIONS.md).
 - BusOne terms: free for individuals and non-profits, non-commercial, credit required ([DATA-SOURCES](DATA-SOURCES.md)).
 

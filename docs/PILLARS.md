@@ -24,7 +24,7 @@ Status: draft v0.3 · 2026-12-27 · Proportionate to an open source project that
 - Done when: a review finds no secret or personal detail in the repository.
 
 ## 4. CI/CD
-- GitHub Actions: lint, tests, build, deploy to Pages. Deploy only after checks pass.
+- GitHub Actions: lint, tests, build, deploy to Cloudflare Pages. Deploy only after checks pass.
 - Rollback: revert the commit or re-run an earlier deployment.
 - Done when: a merged change deploys and a bad one can be rolled back.
 
