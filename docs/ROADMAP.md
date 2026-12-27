@@ -21,11 +21,12 @@ The calendars end on 31 Dec 2026. BusOne has added only 2 Jan, for line 34, mark
 - Checked in desktop Edge (headless) at phone size. Not deployed, and not tried on a real phone.
 
 ## 0.2.0: Vue, new pages, online
+The step-by-step plan is [PLAN-0.2.0](PLAN-0.2.0.md).
 - Page code moves to Vue with Vite. The timetable, live, bus and pairing modules stay as they are, with their tests.
-- Two builds on one site: Home, Contact and Privacy at `/`; the bus app at `/app/`.
+- Home, Contact and Privacy, and the bus app at `/app/`, each laid out for phones, tablets, laptops and large screens.
 - The look follows the owner's portfolio: cream and plum, terracotta and sage, Fraunces with JetBrains Mono, light and dark. Fonts are served from the site.
-- Home has a line drawing of the Strait; it becomes a three.js scene that loads after the text and stays still when motion is turned off.
-- Publish on Cloudflare Pages (decision 031), with a preview link on every pull request. The daily build also runs Vite.
+- Home has a three.js scene of the Strait with the city's landmarks and the university. It loads after the text and stays still when motion is turned off. Contact and Privacy have smaller drawings of their own.
+- Publish on Cloudflare Pages (decision 031), with a preview link on every pull request.
 - Add the checks listed as not in place yet in [STANDARDS](STANDARDS.md).
 - Check on a real Android phone and an iPhone: tapping paired stops, reading in sunlight, `site/live-test.html`.
 
