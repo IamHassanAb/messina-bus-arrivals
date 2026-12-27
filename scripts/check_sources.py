@@ -30,8 +30,11 @@ MIN_JOINED = 0.9    # share of live trips that must exist in the timetable
 
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "messina-bus-arrivals source check"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.read()
+    except OSError as error:  # includes HTTP errors, which don't say which address
+        raise OSError(f"{url}: {error}") from error
 
 
 def feed_problems(name: str, feed: dict, trips: dict, now: float) -> list[str]:
@@ -67,12 +70,19 @@ def library_problems() -> list[str]:
     source = (ROOT / "site" / "map.js").read_text(encoding="utf-8")
     constant = lambda name: re.search(rf"const {name} = '([^']+)'", source)[1]  # noqa: E731
     found = []
+    # Each address on its own, so that one refusal does not hide the rest.
     for file, pinned in (("maplibre-gl.js", "SCRIPT_HASH"), ("maplibre-gl.css", "STYLE_HASH")):
-        digest = base64.b64encode(hashlib.sha256(fetch(constant("LIBRARY") + file)).digest()).decode()
-        if f"sha256-{digest}" != constant(pinned):
-            found.append(f"{file} no longer matches the hash in map.js, so browsers will refuse it")
+        try:
+            digest = base64.b64encode(hashlib.sha256(fetch(constant("LIBRARY") + file)).digest()).decode()
+            if f"sha256-{digest}" != constant(pinned):
+                found.append(f"{file} no longer matches the hash in map.js, so browsers will refuse it")
+        except OSError as error:
+            found.append(str(error))
     for style in ("liberty", "dark"):
-        json.loads(fetch(constant("TILE_STYLES") + style))["layers"]
+        try:
+            json.loads(fetch(constant("TILE_STYLES") + style))["layers"]
+        except (OSError, ValueError, KeyError) as error:
+            found.append(f"{style} map style: {error}")
     return found
 
 
