@@ -1,4 +1,4 @@
-"""Build site/data/snapshot.json from BusOne's timetable (format: docs/DATA-CONTRACT.md).
+"""Build web/public/data/snapshot.json from BusOne's timetable (format: docs/DATA-CONTRACT.md).
 
     python scripts/build_snapshot.py                      # download and build
     python scripts/build_snapshot.py --zip gtfs.zip       # build from a local file
@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 BASE_URL = "https://proxy.busone.app/messina/"
-DEFAULT_OUT = Path(__file__).resolve().parent.parent / "site" / "data" / "snapshot.json"
+DEFAULT_OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "snapshot.json"
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 

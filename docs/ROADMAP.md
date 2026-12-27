@@ -28,7 +28,7 @@ The step-by-step plan is [PLAN-0.2.0](PLAN-0.2.0.md).
 - Home has a three.js scene of the Strait with the city's landmarks and the university. It loads after the text and stays still when motion is turned off. Contact and Privacy have smaller drawings of their own.
 - Publish on Cloudflare Pages (decision 031), with a preview link on every pull request.
 - Add the checks listed as not in place yet in [STANDARDS](STANDARDS.md).
-- Check on a real Android phone and an iPhone: tapping paired stops, reading in sunlight, `site/live-test.html`.
+- Check on a real Android phone and an iPhone: tapping paired stops, reading in sunlight, `web/live-test.html`.
 
 Done when: every page is online and the bus app does all that 0.1 did.
 

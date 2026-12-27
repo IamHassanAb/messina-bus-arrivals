@@ -2,13 +2,11 @@
 
     python scripts/check_sources.py
 
-Checks BusOne's timetable and live feeds, the pinned map library and the map styles.
+Checks BusOne's timetable and live feeds, and the map styles.
 Reads them once each. Standard library and Node; exits non-zero and lists what drifted.
 """
 from __future__ import annotations
 
-import base64
-import hashlib
 import json
 import re
 import sys
@@ -72,21 +70,14 @@ def feed_problems(name: str, feed: dict, trips: dict, now: float) -> list[str]:
     return found
 
 
-def library_problems() -> list[str]:
-    source = (ROOT / "site" / "map.js").read_text(encoding="utf-8")
-    constant = lambda name: re.search(rf"const {name} = '([^']+)'", source)[1]  # noqa: E731
+def map_problems() -> list[str]:
+    source = (ROOT / "web" / "src" / "map" / "stopMap.js").read_text(encoding="utf-8")
+    styles = re.search(r"const TILE_STYLES = '([^']+)'", source)[1]
     found = []
     # Each address on its own, so that one refusal does not hide the rest.
-    for file, pinned in (("maplibre-gl.js", "SCRIPT_HASH"), ("maplibre-gl.css", "STYLE_HASH")):
-        try:
-            digest = base64.b64encode(hashlib.sha256(fetch(constant("LIBRARY") + file)).digest()).decode()
-            if f"sha256-{digest}" != constant(pinned):
-                found.append(f"{file} no longer matches the hash in map.js, so browsers will refuse it")
-        except OSError as error:
-            found.append(str(error))
     for style in ("liberty", "dark"):
         try:
-            json.loads(fetch(constant("TILE_STYLES") + style))["layers"]
+            json.loads(fetch(styles + style))["layers"]
         except (OSError, ValueError, KeyError) as error:
             found.append(f"{style} map style: {error}")
     return found
@@ -121,7 +112,7 @@ def main() -> int:
             if name == "timetable":
                 problems, trips = timetable_problems()
             elif name == "map":
-                problems = library_problems()
+                problems = map_problems()
             else:
                 problems = feed_problems(name, json.loads(download(f"{name}.json")), trips, time.time())
         except Exception as error:  # noqa: BLE001  (one broken source must not hide the others)

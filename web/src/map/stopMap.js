@@ -1,25 +1,14 @@
 // The stop map. Loaded after the arrivals, and the page works without it.
-// MapLibre GL JS with OpenFreeMap tiles (decision 024).
+// MapLibre GL JS with OpenFreeMap tiles (decisions 024, 032).
+import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 
-const LIBRARY = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/';
-// Pinned: the browser refuses the files if they change.
-const SCRIPT_HASH = 'sha256-6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=';
-const STYLE_HASH = 'sha256-qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=';
 const TILE_STYLES = 'https://tiles.openfreemap.org/styles/';
 
 const CENTRE = [15.5545, 38.1875]; // central Messina, [lon, lat]
 export const DOTS_ZOOM = 13; // below this, no stops
 export const STOPS_ZOOM = 15; // from here, stops can be tapped
 const TAP_PIXELS = 22; // half of a 44 px finger target
-
-function loadElement(tag, attributes) {
-  return new Promise((resolve, reject) => {
-    const node = Object.assign(document.createElement(tag), attributes);
-    node.onload = resolve;
-    node.onerror = () => reject(new Error(`could not load ${node.src || node.href}`));
-    document.head.append(node);
-  });
-}
 
 /** The background style, or a blank one so the stops still show without tiles. */
 async function backgroundStyle(dark) {
@@ -49,13 +38,7 @@ const circle = (id, source, paint, zooms = {}) => ({ id, type: 'circle', source,
  */
 export async function createStopMap(container, places, { start, onTap, onZoom }) {
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-  const [, , style] = await Promise.all([
-    loadElement('link', { rel: 'stylesheet', href: `${LIBRARY}maplibre-gl.css`, integrity: STYLE_HASH, crossOrigin: 'anonymous' }),
-    loadElement('script', { src: `${LIBRARY}maplibre-gl.js`, integrity: SCRIPT_HASH, crossOrigin: 'anonymous' }),
-    backgroundStyle(dark),
-  ]);
-
-  const { maplibregl } = window;
+  const style = await backgroundStyle(dark);
   const map = new maplibregl.Map({
     container,
     style,

@@ -22,7 +22,7 @@ jobs:
       - run: pip install ruff==0.17.8
       - run: ruff check scripts tests
       - name: Check JavaScript syntax
-        run: find site tests \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+        run: find web/src tests vite.config.js \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
       - run: python -m unittest discover -s tests -v
 
   browser:
@@ -32,7 +32,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - run: node --test tests/e2e.mjs
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e
 
   rules:
     if: github.event_name == 'pull_request'

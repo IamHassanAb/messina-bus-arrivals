@@ -29,7 +29,7 @@ Add a `CHANGELOG.md` line if the app changes. A tag is never moved: the fix ship
 
 **Quicker, once the site is published:** in Actions, open the last good `deploy` run and choose "Re-run all jobs". The next merge or the nightly rebuild publishes `main` again, so merge the revert too.
 
-**If the fault is in BusOne's live data:** set `live_overlay` to `false` in `site/data/config.json`, by pull request.
+**If the fault is in BusOne's live data:** set `live_overlay` to `false` in `web/public/data/config.json`, by pull request.
 
 ## Not in place yet
 | What | When |

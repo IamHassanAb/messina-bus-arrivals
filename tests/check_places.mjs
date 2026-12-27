@@ -1,6 +1,6 @@
-// Checks site/places.js on a few made-up stops.
+// Checks web/src/lib/places.js on a few made-up stops.
 import assert from 'node:assert/strict';
-import { describeStops, groupStops, nearestPlaces } from '../site/places.js';
+import { describeStops, groupStops, nearestPlaces } from '../web/src/lib/places.js';
 
 const stops = {
   1: ['A north side', 38.19000, 15.55000],

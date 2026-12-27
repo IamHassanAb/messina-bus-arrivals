@@ -1,18 +1,19 @@
 # messina-bus-arrivals (working name)
 
-A web app for ATM Messina bus stops: pick a stop, see the timetable and live arrivals. A static site with no backend: a daily build produces the data and the browser does the rest. Version 0.1.2, an early stage: the map, scheduled times, live times and buses work locally; nothing is deployed. Next: [ROADMAP](docs/ROADMAP.md). How the site works: [site/README](site/README.md).
+A web app for ATM Messina bus stops: pick a stop, see the timetable and live arrivals. A static site with no backend: a daily build produces the data and the browser does the rest. Version 0.1.2, an early stage: the map, scheduled times, live times and buses work locally; nothing is deployed. Next: [ROADMAP](docs/ROADMAP.md). How the site works: [web/README](web/README.md).
 
 Open source ([MIT](LICENSE)) and run best-effort by one person: no support or uptime promises, and anyone is welcome to run their own copy.
 
 ## Run it locally
-Needs Python 3.11 and, for the tests, Node 22. No packages to install.
+Needs Python 3.11 and Node 22.
 ```
+npm ci
 python scripts/build_snapshot.py
-python -m http.server 8765 --directory site
+npm run dev
 ```
-Open `http://localhost:8765/?stop=103`. `live-test.html` checks the live feed.
+Open the address it prints, with `?stop=103` for one stop. `live-test.html` checks the live feed.
 
-Tests: `python -m unittest discover -s tests -v`, and `node --test tests/e2e.mjs` for the page in Chrome or Edge. To compare the browser engine with the Python reference on a real timetable: `python tests/parity.py gtfs.zip`. Changes go through pull requests: [CONTRIBUTING](CONTRIBUTING.md).
+Tests: `python -m unittest discover -s tests -v`, and `npm run test:e2e` for the built page in Chrome or Edge. To compare the browser engine with the Python reference on a real timetable: `python tests/parity.py gtfs.zip`. Changes go through pull requests: [CONTRIBUTING](CONTRIBUTING.md).
 
 ## Documents (`docs/`)
 | File | Topic |
@@ -35,4 +36,4 @@ Tests: `python -m unittest discover -s tests -v`, and `node --test tests/e2e.mjs
 Rule: the architecture document holds architecture only. Anything else goes in its own file.
 
 ## Licence and credits
-The code is under the [MIT licence](LICENSE). The licence does not cover the timetable, live data or map, which belong to their sources and have their own terms: see [credits](site/README.md#credits). This is not an official ATM app.
+The code is under the [MIT licence](LICENSE). The licence does not cover the timetable, live data or map, which belong to their sources and have their own terms: see [credits](web/README.md#credits). This is not an official ATM app.

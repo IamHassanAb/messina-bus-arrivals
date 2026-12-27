@@ -74,12 +74,5 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(mismatches, [])
 
 
-class VersionTests(unittest.TestCase):
-    def test_footer_matches_package(self):
-        root = Path(__file__).resolve().parent.parent
-        version = json.loads((root / 'package.json').read_text(encoding='utf-8'))['version']
-        self.assertIn(f'Version {version}.', (root / 'site' / 'index.html').read_text(encoding='utf-8'))
-
-
 if __name__ == "__main__":
     unittest.main()

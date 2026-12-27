@@ -38,7 +38,7 @@ The validation scripts and recordings include scraped Smart Pole data, whose ter
 | Timetable expires 31 Dec 2026 (27 Dec: BusOne added only 2 Jan, line 34, marked provisional) | Wrong or no arrivals | Daily build; `timetable_expired` state |
 | BusOne may extend a missing period by reusing weekdays | A stale timetable looks valid | Read `provisional` in its `status.json`; warn when true |
 | Live coverage is partial | Users see "scheduled" for buses that are live | Clear labelling; never imply completeness |
-| OpenFreeMap or jsDelivr is down or changes | No background map, or no map | Arrivals and search work without the map |
+| OpenFreeMap is down or changes | No background map, or no map | Arrivals and search work without the map |
 | Every open page polls BusOne | BusOne may object or block | 30 s polling only while visible; config switch; backend in [OPTIONS](OPTIONS.md) |
 | GitHub may disable the scheduled build after long repository inactivity | Timetable goes stale | The page shows the build date; re-enable the workflow; check GitHub's current rule |
 | Free-tier terms change | Cost or limits change | Keep the code portable; recheck before launch |

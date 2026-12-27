@@ -1,32 +1,33 @@
 # The website
 
-A phone-first page for ATM Messina bus stops: a map, the next buses at a stop with live times where available, the buses on their way to it, and the stops near you. It is plain HTML, CSS and JavaScript, with no framework, no build step for the code and no server of its own. Everything in this folder is what gets published.
+A phone-first page for ATM Messina bus stops: a map, the next buses at a stop with live times where available, the buses on their way to it, and the stops near you. It is plain HTML, CSS and JavaScript built by Vite, with no framework yet and no server of its own. What gets published is the built `dist/` folder.
 
 Buses only. The full-day timetable is not built yet.
 
 ## Run it
-From the project root, with Python 3.11:
+From the project root, with Python 3.11 and Node 22:
 ```
+npm ci
 python scripts/build_snapshot.py
-python -m http.server 8765 --directory site
+npm run dev
 ```
-Open `http://localhost:8765/`, or `?stop=103` for one stop. `live-test.html` checks that the browser can reach the live feed.
+Open the address it prints, with `?stop=103` for one stop. `live-test.html` checks that the browser can reach the live feed. `npm run build` then `npm run preview` shows the site as it will be published.
 
-To try it on a phone on the same Wi-Fi, add `--bind 0.0.0.0` to the second command and open the computer's IP address on port 8765. "Near me" needs HTTPS or `localhost`, so it won't work this way.
+To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the network address it prints. "Near me" needs HTTPS or `localhost`, so it won't work this way.
 
 ## Files
 | File | What it does |
 |---|---|
-| `index.html`, `style.css` | The page |
-| `app.js` | Connects the parts and draws the page |
-| `engine.js` | Scheduled departures from the timetable |
-| `live.js` | Lays live predictions over them |
-| `feed.js` | Fetches the live feeds |
-| `vehicles.js` | Picks the buses still on their way to a stop |
-| `places.js` | Pairs the two sides of a road; finds nearby places |
-| `map.js` | The map |
-| `data/snapshot.json` | The timetable; built, not committed |
-| `data/config.json` | Switches live data on or off |
+| `index.html`, `src/styles/base.css` | The page |
+| `src/pages/app.js` | Connects the parts and draws the page |
+| `src/lib/engine.js` | Scheduled departures from the timetable |
+| `src/lib/live.js` | Lays live predictions over them |
+| `src/lib/feed.js` | Fetches the live feeds |
+| `src/lib/vehicles.js` | Picks the buses still on their way to a stop |
+| `src/lib/places.js` | Pairs the two sides of a road; finds nearby places |
+| `src/map/stopMap.js` | The map |
+| `public/data/snapshot.json` | The timetable; built, not committed |
+| `public/data/config.json` | Switches live data on or off |
 
 ## What you see
 - **A time marked "live"** comes from BusOne's prediction for that bus, with how late or early it is. `≈` means the prediction is an estimate.
@@ -49,7 +50,7 @@ Exact rules: [ARRIVAL-RULES](../docs/ARRIVAL-RULES.md). Data format: [DATA-CONTR
 A phone clock that is far out makes times wrong and can make live data look stale.
 
 ## Switching live data off
-Set `{"live_overlay": false}` in `data/config.json` and deploy. Pages opened after that send nothing to BusOne.
+Set `{"live_overlay": false}` in `public/data/config.json` and deploy. Pages opened after that send nothing to BusOne.
 
 ## Publish your own copy
 1. Fork the repository.
@@ -62,7 +63,6 @@ Publishing with this workflow has not been tried yet.
 | To | What | When |
 |---|---|---|
 | BusOne | Requests for live times and bus positions, naming this project and the page's address | Every 30 s while a stop is on screen; positions only while the map is shown |
-| jsDelivr | A request for the map library (MapLibre, pinned by hash) | When the page loads |
 | OpenFreeMap | Requests for the map images around what you look at | While the map is used |
 
 As with any website, these services see your IP address. Your location is used in the browser to find nearby stops and is not sent by the app, but the map tiles it then loads show roughly where you are looking. There are no accounts, cookies or analytics.

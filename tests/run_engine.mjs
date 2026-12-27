@@ -1,7 +1,7 @@
 // Runs the JavaScript engine for the queries the parity check asks for.
 // usage: node run_engine.mjs snapshot.json queries.json
 import { readFileSync } from 'node:fs';
-import { nextDepartures } from '../site/engine.js';
+import { nextDepartures } from '../web/src/lib/engine.js';
 
 const [snapshotPath, queriesPath] = process.argv.slice(2);
 const read = (path) => JSON.parse(readFileSync(path, 'utf-8'));
