@@ -20,7 +20,7 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 |---|---|
 | `app/index.html`, `src/pages/app.js` | The bus app's page |
 | `index.html`, `contact/`, `privacy/` | Home, Contact and Privacy; old `/?stop=` links go on to the app |
-| `src/scene/` | The three.js drawing behind Home, fetched after the words |
+| `src/scene/` | The three.js drawings on Home, Contact and Privacy, fetched after the words. The Privacy one may show only what the app really does |
 | `src/views/AppView.vue` | Connects the parts |
 | `src/components/` | Header, search, nearby list, live status, departures, map, footer |
 | `src/composables/` | Loading the timetable; the clock that refreshes the page |

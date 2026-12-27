@@ -40,7 +40,7 @@ export function createKit(scene) {
     }
     redraws.forEach((draw) => draw());
     scene.background.copy(colour('--bg'));
-    scene.fog.color.copy(scene.background);
+    scene.fog?.color.copy(scene.background);
   }
 
   let seed = 7;
@@ -49,6 +49,14 @@ export function createKit(scene) {
   const P = (x, y) => V(x, y, 0);
   const add = (object, parent = scene) => { parent.add(object); return object; };
   const moving = (object) => { movers.add(object); return object; };
+
+  /** A dashed line: a way something travels. */
+  function dashed(points, token, dashSize, gapSize) {
+    const material = new THREE.LineDashedMaterial({ dashSize, gapSize });
+    tokens.push([material, token]);
+    // It keeps its own object, because joining would lose where each dash starts.
+    moving(path(points, material)).computeLineDistances();
+  }
 
   function solid(geometry, { fill = M.fill, edge = M.ink, angle = 25, at, parent = scene } = {}) {
     const group = new THREE.Group();
@@ -103,6 +111,6 @@ export function createKit(scene) {
 
   return {
     M, paint, token, line, rand, V, P, add, moving, movers, moving3d, redraws,
-    solid, box, path, segments, ring, ribbon, face, curve, arch, circle, cutout, strut,
+    solid, box, path, segments, ring, ribbon, face, curve, arch, circle, cutout, strut, dashed,
   };
 }

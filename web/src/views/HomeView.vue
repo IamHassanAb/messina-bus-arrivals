@@ -1,22 +1,18 @@
 <script setup>
-import { ref } from 'vue';
-import HomeScene from '../components/HomeScene.vue';
+import MotionButton from '../components/MotionButton.vue';
+import SceneDrawing from '../components/SceneDrawing.vue';
 import SiteFooter from '../components/SiteFooter.vue';
 import SiteHeader from '../components/SiteHeader.vue';
+import { useDrawing } from '../composables/useDrawing.js';
 
 const app = `${import.meta.env.BASE_URL}app/`;
-
-// Decided before the first paint, so the page doesn't move when the drawing arrives.
-const drawn = ref(Boolean(document.createElement('canvas').getContext('webgl2')));
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const moving = ref(!calm.matches);
-calm.addEventListener('change', (event) => { moving.value = !event.matches; });
+const { drawn, moving } = useDrawing();
 </script>
 
 <template>
-  <HomeScene v-if="drawn" :moving="moving" @failed="drawn = false" />
+  <SceneDrawing v-if="drawn" view="home" :moving="moving" @failed="drawn = false" />
   <SiteHeader current="home">
-    <button v-if="drawn" id="motion" type="button" @click="moving = !moving">{{ moving ? 'Pause motion' : 'Play motion' }}</button>
+    <MotionButton v-if="drawn" v-model="moving" />
   </SiteHeader>
   <main :class="['home', { drawn }]">
     <section class="stage hero" aria-label="Start">

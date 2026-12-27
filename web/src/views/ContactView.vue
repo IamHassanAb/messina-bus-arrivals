@@ -1,11 +1,21 @@
 <script setup>
+import MotionButton from '../components/MotionButton.vue';
+import SceneDrawing from '../components/SceneDrawing.vue';
 import SiteFooter from '../components/SiteFooter.vue';
 import SiteHeader from '../components/SiteHeader.vue';
+import { useDrawing } from '../composables/useDrawing.js';
+
+const { drawn, moving } = useDrawing();
 </script>
 
 <template>
-  <SiteHeader current="contact" />
-  <main class="page">
+  <SiteHeader current="contact">
+    <MotionButton v-if="drawn" v-model="moving" />
+  </SiteHeader>
+  <main :class="['page', { drawn }]">
+    <div v-if="drawn" class="art" role="img" aria-label="Drawing: letters fly from a post box on the quay to the Madonna of the Letter on her column in Messina's harbour.">
+      <SceneDrawing view="contact" :moving="moving" @failed="drawn = false" />
+    </div>
     <div class="intro">
       <p class="prompt" aria-hidden="true">$ contact</p>
       <h1>Say hello</h1>
