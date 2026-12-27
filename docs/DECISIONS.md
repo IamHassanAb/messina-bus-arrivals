@@ -74,7 +74,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 027 | Nothing changes in the published site. | A public pole comparison: needs a server and ATM's permission. |
 | 028 | From 0.2.0 a Vite build; from 0.4.0 a server and a database, both optional to the page. | Arrivals computed on the server: a minute's wait after sleep, and no offline use. |
 | 029 | A version in `package.json`, the page footer and a tag. | Dates as versions: simpler, but say nothing about what changed. |
-| 030 | Three workflows: checks, deploy, sources. Browser tests use an installed Chrome with no packages. | Playwright: better tooling, but brings npm before Vue does. |
+| 030 | Three workflows: checks, deploy, sources. Browser tests use an installed Chrome and no test framework; `npm ci` builds the site for them. | Playwright: better tooling, but brings npm before Vue does. |
 | 031 | A Cloudflare account and a deploy token in GitHub secrets; the daily build publishes there. | GitHub Pages: nothing new to sign up for, but no previews without building them. |
 | 032 | The site serves its own map and 3D code, so no visitor's browser asks a CDN for it. | A CDN: a smaller repository setup, but one more outside service and a hash to keep by hand. |
 | 033 | A DNS record on `hassanab.com` points at the host. The reuse questions to ATM and BusOne still come before 1.0.0. | The free `*.pages.dev` address: no DNS to set up. |
