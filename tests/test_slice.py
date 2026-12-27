@@ -53,6 +53,9 @@ class PageLogicTests(unittest.TestCase):
     def test_grouping_and_nearby(self):
         self.run_script("check_places.mjs")
 
+    def test_engine(self):
+        self.run_script("check_engine.mjs")
+
     def test_live_overlay(self):
         self.run_script("check_live.mjs")
 

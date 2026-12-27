@@ -21,6 +21,7 @@ const BROWSERS = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ];
+const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf-8');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A small timetable and live feed around the present moment. */
@@ -248,6 +249,23 @@ describe('stop page', () => {
     const footer = await js(`document.querySelector('footer').textContent`);
     assert.ok(footer.includes(`Version ${version}.`), footer);
   });
+
+  for (const scheme of ['light', 'dark']) {
+    it(`has no accessibility violations in ${scheme} colours`, async () => {
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+      await open('?stop=1');
+      await statusIs('Live from BusOne');
+      await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
+      await js(AXE);
+      const { result } = await send('Runtime.evaluate', {
+        expression: `axe.run().then(({ violations }) => violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ') + ' ' + n.any.map((a) => a.message).join(' ')).join(' | ')))`,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      assert.deepEqual(result.value, []);
+      await send('Emulation.setEmulatedMedia', { features: [] });
+    });
+  }
 
   it('offers a problem report by email', async () => {
     await open('');
