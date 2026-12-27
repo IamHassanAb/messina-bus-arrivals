@@ -15,7 +15,7 @@ Every pull request that changes the app adds a line under "Unreleased" in [CHANG
 
 1. On a `chore/release-X.Y.Z` branch, set the version in `package.json` and in the footer of `site/index.html` (a test fails if they differ), and give the "Unreleased" section the version and date.
 2. Merge it by pull request ([CONTRIBUTING](../CONTRIBUTING.md)).
-3. Tag the merged commit on `main` `vX.Y.Z` and push the tag.
+3. After the tests pass on `main`, the `deploy` workflow tags `vX.Y.Z` and publishes a GitHub release with that section as its notes.
 
 ## Numbers that are separate
 - `format` in `data/snapshot.json` counts changes to the data file's layout.

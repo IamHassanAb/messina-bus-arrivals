@@ -1,6 +1,6 @@
 name: deploy
 
-# Tests main, then publishes it. The daily run refreshes the timetable.
+# Tests main, releases a new version, then publishes. The daily run refreshes the timetable.
 on:
   push:
     branches: [main]
@@ -14,6 +14,21 @@ permissions:
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python scripts/release.py
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   deploy:
     needs: ci
