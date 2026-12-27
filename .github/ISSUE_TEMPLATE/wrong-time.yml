@@ -5,7 +5,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Issues are public. Leave out anything about yourself.
+      value: Issues are public and show your GitHub name, so this says where you were and roughly when. Add nothing else about yourself.
   - type: input
     id: stop
     attributes:
@@ -21,7 +21,8 @@ body:
   - type: input
     id: when
     attributes:
-      label: Date and time you were there
+      label: When was the time wrong?
+      description: The date and the rough hour are enough.
     validations:
       required: true
   - type: textarea
