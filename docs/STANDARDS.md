@@ -6,14 +6,14 @@ Every change, however small, takes the path in [CONTRIBUTING](../CONTRIBUTING.md
 - A new or changed test covers it, or it has nothing to test.
 - The checks pass.
 - Every review comment is answered: fixed, or closed with the reason why not.
-- It has been tried in a browser, if it changes what riders see.
+- It has been tried in a browser, if it changes what users see.
 - `CHANGELOG.md` and the docs say what changed.
 - It contains nothing private or scraped.
 
 ## Feedback
 **From review.** CodeRabbit comments on the pull request. Fixes go on the same branch as new commits, so the discussion stays readable.
 
-**From riders.** GitHub has forms for a wrong time, a fault or an idea. The app gets a "Report a problem" email link after 0.1.2, for riders without a GitHub account.
+**From users.** GitHub has forms for a wrong time, a fault or an idea. The app gets a "Report a problem" email link after 0.1.2, for users without a GitHub account.
 1. Try to reproduce it.
 2. Open an issue. Issues are public, so a report that came by email is rewritten without the sender's name or address.
 3. Fix it through a pull request that says `Fixes #number`.
@@ -36,4 +36,4 @@ Add a `CHANGELOG.md` line if the app changes. A tag is never moved: the fix ship
 |---|---|
 | Code style, coverage, accessibility, speed and size limits | With Vue, 0.2.0 |
 | A preview link on every pull request (Cloudflare Pages) | With Vue, 0.2.0 |
-| Uptime and error alerts | When the app is public. Anything that receives data from riders must be named on the Privacy page |
+| Uptime and error alerts | When the app is public. Anything that receives data from users must be named on the Privacy page |
