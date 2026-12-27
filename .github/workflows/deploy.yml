@@ -1,0 +1,52 @@
+name: deploy
+
+# Tests main, then publishes it. The daily run refreshes the timetable.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    # Off until the repository variable DEPLOY_PAGES is set to true.
+    if: vars.DEPLOY_PAGES == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      # An ended timetable is reported by the sources workflow; code must still ship.
+      - run: python scripts/build_snapshot.py --allow-expired
+        env:
+          BUSONE_CLIENT: messina-bus-arrivals https://github.com/${{ github.repository }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Check the published site
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors "$SITE" > /dev/null
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors "${SITE}data/snapshot.json" > /dev/null
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
