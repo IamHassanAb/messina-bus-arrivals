@@ -1,6 +1,6 @@
 # messina-bus-arrivals (working name)
 
-A web app for ATM Messina bus stops: pick a stop, see the timetable and live arrivals. A static site with no backend: a daily build produces the data and the browser does the rest. Version 0.1.1, an early stage: the map, scheduled times, live times and buses work locally; nothing is deployed. Next: [ROADMAP](docs/ROADMAP.md). How the site works: [site/README](site/README.md).
+A web app for ATM Messina bus stops: pick a stop, see the timetable and live arrivals. A static site with no backend: a daily build produces the data and the browser does the rest. Version 0.1.2, an early stage: the map, scheduled times, live times and buses work locally; nothing is deployed. Next: [ROADMAP](docs/ROADMAP.md). How the site works: [site/README](site/README.md).
 
 Open source ([MIT](LICENSE)) and run best-effort by one person: no support or uptime promises, and anyone is welcome to run their own copy.
 

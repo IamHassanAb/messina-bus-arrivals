@@ -1,6 +1,6 @@
 # Versioning
 
-The app follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`. The current version is **0.1.1**.
+The app follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`. The current version is **0.1.2**.
 
 | Part | Raise it when |
 |---|---|
