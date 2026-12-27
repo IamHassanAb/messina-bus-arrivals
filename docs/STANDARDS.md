@@ -34,5 +34,5 @@ Add a `CHANGELOG.md` line if the app changes. A tag is never moved: the fix ship
 ## Not in place yet
 | What | When |
 |---|---|
-| Code style, coverage, accessibility, speed and size limits | With Vue, 0.2.0 |
+| Speed limits | With Vue, 0.2.0 |
 | Uptime and error alerts | When the app is public. Anything that receives data from users must be named on the Privacy page |

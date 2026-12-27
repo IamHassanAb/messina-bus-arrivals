@@ -31,7 +31,10 @@ When a change is done, how feedback is handled and how to undo a release: [STAND
 ## Tests
 ```
 python -m unittest discover -s tests -v   # rules, timetable, live times
-npm run test:e2e                          # the built page in Chrome or Edge
+npm run test:e2e                          # the built page in Chrome or Edge, with accessibility
+npm run lint                              # JavaScript and Vue
+npm run coverage                          # how much of src/lib the tests reach
+npm run size                              # the built site against its size limits
 python scripts/check_sources.py           # the real services; reads each once
 ```
 Python 3.11 and Node 22.12 or newer; run `npm ci` once. Add a test with every fix and feature.
@@ -39,7 +42,7 @@ Python 3.11 and Node 22.12 or newer; run `npm ci` once. Add a test with every fi
 ## What runs on GitHub
 | Workflow | When | Does |
 |---|---|---|
-| `ci` | Pull requests | Lint, unit and browser tests, commit and changelog rules |
+| `ci` | Pull requests | Lint, unit, browser and accessibility tests, coverage and size limits, commit and changelog rules |
 | `deploy` | Merge to `main`, and daily | The same tests; releases a new version; publishes and checks the site |
 | `preview` | After `ci` passes on a pull request from a branch of this repository | Publishes a copy and links it from the pull request |
 | `security` | Pull requests, merges and weekly | Scans the code with CodeQL |
