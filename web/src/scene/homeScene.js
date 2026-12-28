@@ -99,7 +99,7 @@ export function createHomeScene(canvas, labels, { sections, covered, moving = tr
   function size() {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    dirty = true;
+    changed();
   }
 
   function placeNames() {
@@ -115,15 +115,25 @@ export function createHomeScene(canvas, labels, { sections, covered, moving = tr
     }
   }
 
+  const schedule = () => { request = requestAnimationFrame(frame); };
+
+  /** Something changed, so draw again; restarts the loop if it had stopped. */
+  function changed() {
+    dirty = true;
+    if (request || document.hidden) return;
+    last = performance.now();
+    schedule();
+  }
+
   function frame(now) {
-    request = requestAnimationFrame(frame);
+    request = 0;
     const dt = Math.min((now - last) / 1000, .05);
     last = now;
 
     aim();
     const ease = still.matches ? 1 : 1 - Math.pow(.002, dt);
     const gliding = eye.distanceToSquared(wanted.from) + target.distanceToSquared(wanted.to) > .001;
-    // Paused and arrived: the picture cannot change, so save the battery.
+    // Paused and arrived: the picture cannot change, so the loop stops to save the battery.
     if (!moving && !gliding && !dirty) return;
     dirty = false;
 
@@ -146,18 +156,16 @@ export function createHomeScene(canvas, labels, { sections, covered, moving = tr
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
     placeNames();
+    schedule();
   }
 
   // Nothing is drawn while the tab is hidden.
   function run() {
     cancelAnimationFrame(request);
-    if (document.hidden) return;
-    last = performance.now();
-    dirty = true;
-    request = requestAnimationFrame(frame);
+    request = 0;
+    changed();
   }
 
-  const changed = () => { dirty = true; };
   function repaint() {
     kit.paint();
     changed();
@@ -180,7 +188,10 @@ export function createHomeScene(canvas, labels, { sections, covered, moving = tr
   run();
 
   return {
-    setMoving(value) { moving = value; },
+    setMoving(value) {
+      moving = value;
+      changed();
+    },
     remove() {
       cancelAnimationFrame(request);
       resized.disconnect();

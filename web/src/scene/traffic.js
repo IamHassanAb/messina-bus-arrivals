@@ -24,7 +24,9 @@ export function buildTraffic(kit, road) {
     const c = document.createElement('canvas'); c.width = 128; c.height = 80;
     const g = c.getContext('2d');
     g.fillStyle = colour; g.strokeStyle = '#fff'; g.lineWidth = 6;
-    g.beginPath(); g.roundRect(6, 6, 116, 68, 34); g.fill(); g.stroke();
+    g.beginPath();
+    if (g.roundRect) g.roundRect(6, 6, 116, 68, 34); else g.rect(6, 6, 116, 68); // older Safari
+    g.fill(); g.stroke();
     g.fillStyle = '#fff'; g.font = '700 42px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(text, 64, 43);
     const texture = new THREE.CanvasTexture(c); texture.colorSpace = THREE.SRGBColorSpace;
