@@ -75,7 +75,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 025 | The browser pairs stops when it loads; the data file is unchanged. | One marker per stop: pairs overlap and are hard to tap. |
 | 026 | A second BusOne request every 30 s while the map is shown. | All buses: a busier map and no link to the stop. |
 | 027 | Nothing changes in the published site. | A public pole comparison: needs a server and ATM's permission. |
-| 028 | From 0.2.0 a Vite build; from 0.4.0 a server and a database, both optional to the page. | Arrivals computed on the server: a minute's wait after sleep, and no offline use. |
+| 028 | From 0.2.0 a Vite build; from 0.6.0 (first planned as 0.4.0) a server and a database, both optional to the page. | Arrivals computed on the server: a minute's wait after sleep, and no offline use. |
 | 029 | A version in `package.json`, the page footer and a tag. | Dates as versions: simpler, but say nothing about what changed. |
 | 030 | Three workflows: checks, deploy, sources. Browser tests use an installed Chrome and no test framework; `npm ci` builds the site for them. | Playwright: better tooling, but brings npm before Vue does. |
 | 031 | A Cloudflare account and a deploy token in GitHub secrets; the daily build publishes there. | GitHub Pages: nothing new to sign up for, but no previews without building them. |
