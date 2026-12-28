@@ -21,7 +21,7 @@ One logical change per commit. Say why in the body when it isn't obvious.
 ## Pull requests
 1. Push the branch and open a pull request; fill in the template.
 2. The checks `test`, `browser` and `rules` must pass.
-3. Review: Sourcery comments on the pull request when it opens and after new pushes. To ask again, comment `@sourcery-ai review`.
+3. Review: Sourcery comments on the pull request when it opens and after new pushes. To ask again, comment `@sourcery-ai review`. When Sourcery is unavailable (its check says skipped, or never appears), ask Claude Code to review with the `pr-reviewer` agent, which comments on pull requests that Claude Code opened.
 4. Answer every comment with a fix or a reason.
 5. Read the diff yourself. The author can't approve their own pull request.
 6. Merge with **Rebase and merge**, which keeps each commit. GitHub then deletes the branch.

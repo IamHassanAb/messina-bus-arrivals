@@ -11,7 +11,7 @@ Every change, however small, takes the path in [CONTRIBUTING](../CONTRIBUTING.md
 - It contains nothing private or scraped.
 
 ## Feedback
-**From review.** Sourcery comments on the pull request. Fixes go on the same branch as new commits, so the discussion stays readable.
+**From review.** Sourcery comments on the pull request; when it is unavailable, the [`pr-reviewer` agent](../.claude/agents/pr-reviewer.md) reviews it instead. Fixes go on the same branch as new commits, so the discussion stays readable.
 
 **From users.** GitHub has forms for a wrong time, a fault or an idea. The footer of the app has a "Report a problem" email link, for users without a GitHub account.
 1. Try to reproduce it.
