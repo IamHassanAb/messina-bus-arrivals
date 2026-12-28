@@ -24,14 +24,17 @@ const count = computed(() => {
   if (!length) return 'No stop matches. Try a street name, a stop number or a line.';
   return length === 1 ? '1 stop' : `${length} stops`;
 });
-const note = ref('');
+const said = ref(''); // what "Near me" has to say
+// The map may turn up after the words were said, so the way to use it is filled in here.
+const note = computed(() => said.value.replace('{otherwise}', props.canPlace
+  ? 'use “Set my position” on the map, or search for a stop' : 'search for a stop'));
 const touch = matchMedia('(pointer: coarse)');
 let giveUp = null; // ends the location request under way
 
 /** A location still on its way is no longer wanted: the user has picked something meanwhile. */
 function cancel() {
   giveUp?.();
-  note.value = '';
+  said.value = '';
 }
 defineExpose({ cancel });
 onUnmounted(() => giveUp?.());
@@ -67,11 +70,11 @@ const details = ({ id, lines, towards: ends }) => [
 
 function locate() {
   if (!window.isSecureContext || !navigator.geolocation) {
-    note.value = 'This browser only shares your location with a secure (https) page.';
+    said.value = 'This browser only shares your location with a secure (https) page.';
     return;
   }
   giveUp?.();
-  note.value = 'Finding your location…';
+  said.value = 'Finding your location…';
   query.value = '';
   document.activeElement?.blur(); // closes the keyboard, so the map returns with the answer
   emit('locating'); // what an earlier answer showed is no longer true
@@ -80,17 +83,16 @@ function locate() {
 
 /** Says how sure the answer is, and offers no stops "near you" on a rough one. */
 function answered({ coords, denied }) {
-  const otherwise = props.canPlace ? 'use “Set my position” on the map, or search for a stop.' : 'search for a stop.';
   if (denied) {
-    note.value = `Location is not allowed. You can ${otherwise}`;
+    said.value = 'Location is not allowed. You can {otherwise}.';
   } else if (!coords) {
-    note.value = `Your location could not be found. You can ${otherwise}`;
+    said.value = 'Your location could not be found. You can {otherwise}.';
   } else {
     const usable = coords.accuracy <= USABLE_METRES;
-    note.value = usable
+    said.value = usable
       ? `Found you, to within ${rounded(coords.accuracy)}.`
       : `Your device only knows where you are to within ${rounded(coords.accuracy)}, too roughly to list stops near you. `
-        + `Check that precise location is on for this browser and this site, or ${otherwise}`;
+        + 'Check that precise location is on for this browser and this site, or {otherwise}.';
     emit('located', coords, usable);
   }
 }

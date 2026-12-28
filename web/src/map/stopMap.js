@@ -220,6 +220,7 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
       placing = on;
       map.getCanvas().style.cursor = on ? 'crosshair' : '';
       container.classList.toggle('placing', on); // buses let the tap through: see base.css
+      if (on) map.getCanvas().focus({ preventScroll: true }); // ready for the arrows and Enter
     },
     /** The circle shows how sure the position is; the dot only goes with one that is usable. */
     showUser(lat, lon, radius, exact) {
