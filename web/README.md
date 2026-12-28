@@ -51,7 +51,7 @@ Exact rules: [ARRIVAL-RULES](../docs/ARRIVAL-RULES.md). Data format: [DATA-CONTR
 | Live feed unreachable or older than 60 s | Scheduled times only, and the page says so |
 | Bus positions unreachable | No buses on the map; times are unaffected |
 | Map library cannot load | No map; search, arrivals and "Near me" still work |
-| Only a rough position (over 250 m) | No stops listed as near you; the map shows the circle, up to 5 km |
+| Only a rough position (over 250 m) | No stops listed as near you; the map shows the circle, up to 5 km, and the position can be set by hand |
 | Map tiles unreachable | Stops on a blank background |
 | Weekly timetable ended | A warning from the next day; only dates added later are shown |
 | Timetable file cannot load | An error with "Try again" |

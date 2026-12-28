@@ -536,6 +536,80 @@ describe('stop page', () => {
     assert.deepEqual(await found(), ['Beta Square']);
   });
 
+  const tapMap = async () => {
+    await sleep(1500); // the map has finished moving
+    const { x, y } = await js(`(() => {
+      const box = document.getElementById('map').getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    })()`);
+    for (const event of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+      await send('Input.dispatchMouseEvent', { type: event, x, y, button: 'left', clickCount: 1 });
+    }
+  };
+  const mapReady = () => until(`document.getElementById('set-position') !== null`, 'the map', 40000);
+
+  // The device says Beta Square; the user, who is looking at Alpha Street, knows better.
+  it('lets two taps put right a wrong location', async () => {
+    await open('?stop=1', { location: { latitude: 38.195, longitude: 15.554, accuracy: 20 } });
+    await mapReady();
+    await click('#nearby');
+    await until(`document.querySelector('#choices button') !== null`, 'the list');
+    assert.match(await text('#choices button'), /^Beta Square · /);
+    await click('#close-by button'); // back to a stop, which centres the map on it
+    await until(`location.search === '?stop=2'`, 'the other stop');
+    await click('#close-by button');
+    await until(`location.search === '?stop=1'`, 'the first stop again');
+    await click('#set-position');
+    assert.equal(await text('#set-position'), 'Cancel');
+    assert.equal(await text('#zoom-hint'), 'Tap the map where you are');
+    await tapMap();
+    await until(`document.querySelector('#choices h2')?.textContent === 'Stops near the spot you picked'`, 'the new list');
+    assert.match(await text('#choices button'), /^Alpha Street · /); // nearest now; a bus may move the map a little
+    assert.equal(await text('#set-position'), 'Set my position');
+    assert.equal(await js(`document.getElementById('zoom-hint').hidden`), true);
+    assert.equal(await text('#location-note'), '');
+    assert.deepEqual(errors, []);
+  });
+
+  it('comes closer before taking a spot tapped from far out', async () => {
+    await open('?stop=1');
+    await mapReady();
+    for (let i = 0; i < 3; i += 1) {
+      await click('.maplibregl-ctrl-zoom-out');
+      await sleep(500);
+    }
+    await click('#set-position');
+    await tapMap();
+    await sleep(500);
+    assert.equal(await text('#choices'), '');
+    assert.equal(await text('#set-position'), 'Cancel');
+    await tapMap();
+    await until(`document.querySelector('#choices button') !== null`, 'the list');
+    assert.deepEqual(errors, []);
+  });
+
+  it('gives up setting the position, or takes the middle of the map, from the keyboard', async () => {
+    const press = async (key, code, windowsVirtualKeyCode, keyText) => {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode, text: keyText });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+    };
+    await open('?stop=1');
+    await mapReady();
+    await click('#set-position');
+    await press('Escape', 'Escape', 27);
+    await until(`document.getElementById('set-position').textContent === 'Set my position'`, 'Escape to end it');
+    await click('#set-position');
+    await click('#set-position'); // "Cancel"
+    assert.equal(await js(`document.getElementById('zoom-hint').hidden`), true);
+    await click('#set-position');
+    await sleep(1500);
+    await js(`document.querySelector('.maplibregl-canvas').focus()`);
+    await press('Enter', 'Enter', 13, '\r');
+    await until(`document.querySelector('#choices button') !== null`, 'the list');
+    assert.match(await text('#choices button'), /^Alpha Street · /);
+    assert.deepEqual(errors, []);
+  });
+
   it('hides and shows the map, and counts the buses on the way', async () => {
     await open('?stop=1');
     await until(`document.querySelector('.buses') !== null`, 'the bus count', 40000);

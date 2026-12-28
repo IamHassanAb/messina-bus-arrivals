@@ -93,7 +93,9 @@ body.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidd
 .app main { flex: 1; min-height: 0; overflow-y: auto; width: 100%; padding-top: .75rem; }
 #map-area { position: relative; flex: none; height: 42dvh; }
 #map { position: absolute; inset: 0; }
-#map-toggle.on-map { position: absolute; left: .5rem; top: .5rem; z-index: 1; font-size: 12px; box-shadow: 0 1px 4px #0006; }
+.on-map { position: absolute; left: .5rem; top: .5rem; z-index: 1; display: flex; gap: .5rem; }
+.on-map button { font-size: 12px; box-shadow: 0 1px 4px #0006; }
+.placing .bus { pointer-events: none; } /* the user may be standing where a bus is */
 #show-map { margin-bottom: .75rem; }
 #zoom-hint { position: absolute; left: 50%; top: 4rem; transform: translateX(-50%); margin: 0; padding: .4rem .8rem; border-radius: 1rem; background: #000c; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
 .map-collapsed #map-area, .typing #map-area { display: none; }

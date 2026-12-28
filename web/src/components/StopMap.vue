@@ -6,8 +6,9 @@ const props = defineProps({
   places: { type: Array, required: true },
   start: { type: Object, default: null }, // the place to open on
   dark: Boolean,
+  placing: Boolean, // the next tap says where the user is
 });
-const emit = defineEmits(['tap', 'ready', 'failed']);
+const emit = defineEmits(['tap', 'place', 'ready', 'failed']);
 
 const container = ref(null);
 const zoomedOut = ref(false);
@@ -24,6 +25,7 @@ onMounted(async () => {
       start: props.start,
       dark,
       onTap: (hits) => emit('tap', hits),
+      onPlace: (spot) => emit('place', spot),
       onZoom: (hidden) => { zoomedOut.value = hidden; },
     });
     if (gone) return map.remove(); // left while it was loading
@@ -36,6 +38,7 @@ onMounted(async () => {
 });
 
 watch(() => props.dark, (value) => map?.setTheme(value));
+watch(() => props.placing, (value) => map?.setPlacing(value));
 
 onUnmounted(() => {
   gone = true;
@@ -54,7 +57,7 @@ defineExpose({
 <template>
   <section id="map-area" aria-label="Map of stops" :hidden="failed">
     <div id="map" ref="container" />
-    <p id="zoom-hint" :hidden="!zoomedOut">Zoom in to see stops</p>
+    <p id="zoom-hint" role="status" :hidden="!zoomedOut && !placing">{{ placing ? 'Tap the map where you are' : 'Zoom in to see stops' }}</p>
     <slot />
   </section>
 </template>

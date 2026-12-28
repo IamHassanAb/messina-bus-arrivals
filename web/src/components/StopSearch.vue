@@ -10,6 +10,7 @@ const SHOWN = 8;
 const props = defineProps({
   stops: { type: Object, required: true },
   describe: { type: Function, required: true },
+  canPlace: Boolean, // there is a map to set the position on
 });
 const emit = defineEmits(['choose', 'locating', 'located', 'typing']);
 
@@ -79,16 +80,17 @@ function locate() {
 
 /** Says how sure the answer is, and offers no stops "near you" on a rough one. */
 function answered({ coords, denied }) {
+  const otherwise = props.canPlace ? 'use “Set my position” on the map, or search for a stop.' : 'search for a stop.';
   if (denied) {
-    note.value = 'Location is not allowed. Search for a stop instead.';
+    note.value = `Location is not allowed. You can ${otherwise}`;
   } else if (!coords) {
-    note.value = 'Your location could not be found. Search for a stop instead.';
+    note.value = `Your location could not be found. You can ${otherwise}`;
   } else {
     const usable = coords.accuracy <= USABLE_METRES;
     note.value = usable
       ? `Found you, to within ${rounded(coords.accuracy)}.`
       : `Your device only knows where you are to within ${rounded(coords.accuracy)}, too roughly to list stops near you. `
-        + 'Check that precise location is on for this browser and this site, or search for a stop.';
+        + `Check that precise location is on for this browser and this site, or ${otherwise}`;
     emit('located', coords, usable);
   }
 }
