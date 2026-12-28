@@ -55,5 +55,6 @@ defineExpose({
   <section id="map-area" aria-label="Map of stops" :hidden="failed">
     <div id="map" ref="container" />
     <p id="zoom-hint" :hidden="!zoomedOut">Zoom in to see stops</p>
+    <slot />
   </section>
 </template>

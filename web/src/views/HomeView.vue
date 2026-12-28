@@ -11,10 +11,9 @@ const { drawn, moving } = useDrawing();
 
 <template>
   <SceneDrawing v-if="drawn" view="home" :moving="moving" @failed="drawn = false" />
-  <SiteHeader current="home">
-    <MotionButton v-if="drawn" v-model="moving" />
-  </SiteHeader>
+  <SiteHeader current="home" />
   <main :class="['home', { drawn }]">
+    <div v-if="drawn" class="motion-dock"><MotionButton v-model="moving" /></div>
     <section class="stage hero" aria-label="Start">
       <div class="copy">
         <p class="prompt" aria-hidden="true">$ next-bus --city messina</p>

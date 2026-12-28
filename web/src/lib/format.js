@@ -7,6 +7,9 @@ export function clock(secs) {
     .map((n) => String(n).padStart(2, '0')).join(':');
 }
 
+/** A wide uncertainty means a modelled time, which is marked as approximate. */
+export const isEstimate = ({ live, uncertainty }) => live && uncertainty > 60;
+
 export function lateness({ expected, secs }) {
   const minutes = Math.round((expected - secs) / 60);
   if (!minutes) return 'on time';

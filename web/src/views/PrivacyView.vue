@@ -10,12 +10,13 @@ const { drawn, moving } = useDrawing();
 </script>
 
 <template>
-  <SiteHeader current="privacy">
-    <MotionButton v-if="drawn" v-model="moving" />
-  </SiteHeader>
+  <SiteHeader current="privacy" />
   <main :class="['page', { drawn }]">
-    <div v-if="drawn" class="art" role="img" aria-label="Drawing: a phone and a laptop exchange data with BusOne, OpenFreeMap and the site host. A second line to BusOne stays open. The location pin stays under a dome above the phone.">
-      <SceneDrawing view="privacy" :moving="moving" @failed="drawn = false" />
+    <div v-if="drawn" class="art">
+      <div class="picture" role="img" aria-label="Drawing: a phone and a laptop exchange data with BusOne, OpenFreeMap and the site host. A second line to BusOne stays open. The location pin stays under a dome above the phone.">
+        <SceneDrawing view="privacy" :moving="moving" @failed="drawn = false" />
+      </div>
+      <MotionButton v-model="moving" />
     </div>
     <div class="intro">
       <p class="prompt" aria-hidden="true">$ privacy</p>

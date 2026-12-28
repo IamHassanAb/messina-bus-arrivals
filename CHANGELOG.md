@@ -3,6 +3,8 @@
 Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## Unreleased
+- A tidier header and footer. The header is the same on every page; "Hide map" is on the map and "Pause motion" on the drawing. The footer is grouped, and the map screen has a short one.
+- The licences of the libraries and fonts the site is built from are linked from the footer.
 - Buses on the map move as soon as BusOne has a new position, instead of up to 30 seconds later.
 
 ## 0.2.0 (2026-12-28)

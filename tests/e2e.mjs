@@ -25,7 +25,7 @@ const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.m
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A small timetable and live feed around the present moment. */
-function fixtures({ ended = false, pair = false } = {}) {
+function fixtures({ ended = false, pair = false, modelled = false } = {}) {
   const epoch = Math.floor(Date.now() / 1000);
   const { date, secs } = romeNow(new Date(epoch * 1000));
   const startDate = date.replaceAll('-', '');
@@ -46,7 +46,7 @@ function fixtures({ ended = false, pair = false } = {}) {
       header: { timestamp: epoch },
       entity: [{ id: 'u1', trip_update: {
         trip: { trip_id: 't1', start_date: startDate },
-        stop_time_update: [{ stop_sequence: 2, arrival: { time: epoch + 480, uncertainty: 30 } }],
+        stop_time_update: [{ stop_sequence: 2, arrival: { time: epoch + 480, uncertainty: modelled ? 600 : 30 } }],
       } }],
     },
     vehicles: {
@@ -286,7 +286,7 @@ describe('stop page', () => {
     await watching();
     await click('#map-toggle');
     await until(`${openLines} === 0`, 'the connection to close');
-    await click('#map-toggle');
+    await click('#show-map');
     await until(`${openLines} === 1`, 'it to open again');
     const hide = (hidden) => js(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${hidden} }); document.dispatchEvent(new Event('visibilitychange'))`);
     await hide(true);
@@ -416,11 +416,13 @@ describe('stop page', () => {
     await open('?stop=1');
     await until(`document.querySelector('.buses') !== null`, 'the bus count', 40000);
     assert.equal(await text('.buses'), '1 bus on the way. Show on map');
+    assert.equal(await js(`document.getElementById('map-toggle').closest('#map-area') !== null`), true);
     await click('#map-toggle');
     await until(`getComputedStyle(document.getElementById('map-area')).display === 'none'`, 'the map to hide');
-    assert.equal(await text('#map-toggle'), 'Show map');
+    assert.equal(await text('#show-map'), 'Show map');
+    assert.equal(await js('document.activeElement.id'), 'show-map'); // not lost with the button pressed
     assert.equal(await text('.buses'), undefined);
-    await click('#map-toggle');
+    await click('#show-map');
     await until(`getComputedStyle(document.getElementById('map-area')).display !== 'none'`, 'the map to return');
     assert.deepEqual(errors, []);
   });
@@ -522,12 +524,12 @@ describe('stop page', () => {
           beside: map.left >= panel.right - 1,
           mapHeight: map.height,
           search: box('#search').width > 100,
-          tools: box('.tools').right <= innerWidth,
+          theme: box('#theme-toggle').right <= innerWidth,
         };
       })()`);
       const wide = width > 1000 || (width > 640 && width > height);
       assert.deepEqual({ ...layout, mapHeight: layout.mapHeight > 100 },
-        { sideways: 0, beside: wide, mapHeight: true, search: true, tools: true });
+        { sideways: 0, beside: wide, mapHeight: true, search: true, theme: true });
       assert.deepEqual(errors, []);
       await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     });
@@ -563,6 +565,91 @@ describe('stop page', () => {
       await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     });
   }
+
+  const PAGES = [...OTHER_PAGES, ['app', 'app/']];
+  // The app's page has no heading of its own, so it is waited for by its default sign.
+  const openPage = (name, path) => open('', name === 'app' ? {} : { ready: loaded }, path);
+  const resize = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 900 });
+
+  it('has the same header on every page: two rows on a phone, one from 600 px', async () => {
+    for (const [name, path] of PAGES) {
+      for (const [width, height, most] of [[320, 640, 90], [390, 844, 90], [820, 1180, 58], [1366, 768, 58]]) {
+        await resize(width, height);
+        await openPage(name, path);
+        const header = await js(`(() => { const header = document.querySelector('header'); return {
+          height: header.offsetHeight,
+          home: header.querySelector('.brand a').getAttribute('href'),
+          links: [...header.querySelectorAll('nav a')].map((a) => a.textContent),
+          buttons: [...header.querySelectorAll('button')].map((b) => b.id),
+          current: header.querySelector('[aria-current="page"]').textContent,
+        }; })()`);
+        const { height: tall, current, ...same } = header;
+        assert.ok(tall <= most, `${name} at ${width}: ${tall} px`);
+        assert.deepEqual(same, { home: '/', links: ['Home', 'Live map', 'Contact', 'Privacy'], buttons: ['theme-toggle'] });
+        assert.equal(current.toLowerCase(), name === 'app' ? 'live map' : name);
+      }
+    }
+    await resize(390, 844);
+  });
+
+  it('lines up the header, the words and the footer', async () => {
+    for (const [width, height] of [[390, 844], [1366, 768], [1920, 1080]]) {
+      await resize(width, height);
+      for (const [name, path] of OTHER_PAGES) {
+        await open('', { ready: loaded }, path);
+        const [brand, words, footer] = await js(`['header .brand', 'main h1', 'footer p'].map((selector) => Math.round(document.querySelector(selector).getBoundingClientRect().left))`);
+        assert.deepEqual([words, footer], [brand, brand], `${name} at ${width}`);
+      }
+    }
+    await resize(390, 844);
+  });
+
+  it('keeps the credits on every page, and leaves the map ones to the map', async () => {
+    for (const [name, path] of PAGES) {
+      await openPage(name, path);
+      const footer = await text('footer');
+      // The words BusOne asks for.
+      assert.ok(footer.includes('BusOne (https://busone.app) e fonte originale, Azienda Trasporti Messina S.p.A.'), footer);
+      assert.ok(footer.includes('Not an official ATM app'), footer);
+      assert.equal(footer.includes('OpenStreetMap'), name !== 'app', `${name}: ${footer}`);
+    }
+  });
+
+  it('ships the licences of what it is built from', async () => {
+    await open('');
+    const link = await js(`[...document.querySelectorAll('footer a')].find((a) => a.textContent === 'Licences').href`);
+    const licences = await (await fetch(link)).text();
+    for (const needed of ['maplibre-gl', 'Redistributions in binary form', 'three', '@vue/', '@fontsource/fraunces', '@fontsource/jetbrains-mono', 'SIL OPEN FONT LICENSE']) {
+      assert.ok(licences.includes(needed), needed);
+    }
+  });
+
+  it('explains ≈ only where a time has it', async () => {
+    await open('?stop=1');
+    await statusIs('Live from BusOne');
+    assert.equal(await text('#estimates'), undefined);
+    await open('?stop=1', { modelled: true });
+    await until(`document.getElementById('estimates') !== null`, 'the explanation');
+    assert.match((await rows()).join(), /≈/);
+  });
+
+  it('keeps the motion button on the screen on Home, above the footer', async () => {
+    for (const [width, height] of [[390, 844], [1366, 768]]) {
+      await resize(width, height);
+      await open('', { ready: loaded }, '');
+      await until(`document.getElementById('motion') !== null`, 'the button');
+      const place = () => js(`(() => { const b = document.getElementById('motion').getBoundingClientRect();
+        return { top: b.top, bottom: b.bottom, right: b.right, footer: document.querySelector('footer').getBoundingClientRect().top }; })()`);
+      for (const at of [0, 0.5, 1]) {
+        await js(`scrollTo({ top: ${at} * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' })`);
+        await sleep(200);
+        const { top, bottom, right, footer } = await place();
+        assert.ok(top > 0 && bottom <= height && right <= width, `${width} at ${at}: ${top}-${bottom}`);
+        assert.ok(bottom <= footer + 1, `${width} at ${at}: over the footer`);
+      }
+    }
+    await resize(390, 844);
+  });
 
   it('links Home to the stop by the university', async () => {
     await open('', { ready: loaded }, '');
@@ -643,7 +730,7 @@ describe('stop page', () => {
       await open('', { ready: loaded, before: countDraws }, path);
       await until('window.draws > 0', 'the drawing', 40000);
       assert.ok(await drawsIn(1000) > 0, 'moving');
-      assert.match(await js(`document.querySelector('.art[role="img"]').getAttribute('aria-label')`), /^Drawing: /);
+      assert.match(await js(`document.querySelector('.art [role="img"]').getAttribute('aria-label')`), /^Drawing: /);
       await until(`document.querySelector('.scene-names span:not([hidden])') !== null`, 'a name on the drawing');
       await click('#motion');
       await sleep(500);

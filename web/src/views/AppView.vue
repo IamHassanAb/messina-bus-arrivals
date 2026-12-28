@@ -14,7 +14,7 @@ import { useTimetable } from '../composables/useTimetable.js';
 import { arrivalsAt, warnings } from '../lib/board.js';
 import { romeNow, timetableEnd } from '../lib/engine.js';
 import * as feed from '../lib/feed.js';
-import { rounded, shortList, towards } from '../lib/format.js';
+import { isEstimate, rounded, shortList, towards } from '../lib/format.js';
 import { nearestPlaces } from '../lib/places.js';
 import { approaching, nextBus } from '../lib/vehicles.js';
 
@@ -64,6 +64,7 @@ const board = computed(() => {
   });
   return {
     time, epoch, ids, sides, status,
+    estimated: sides.some((side) => side.departures.some(isEstimate)),
     age: status === 'live' ? Math.max(0, Math.round(epoch - index.timestamp)) : 0,
     warnings: warnings(snapshot, time.date),
   };
@@ -182,6 +183,7 @@ function onMapReady() {
 async function toggleMap() {
   mapHidden.value = !mapHidden.value;
   await nextTick();
+  document.getElementById(mapHidden.value ? 'show-map' : 'map-toggle')?.focus(); // the button pressed has gone
   if (!mapHidden.value) map.value?.resize();
   tick();
   update();
@@ -209,14 +211,14 @@ onMounted(start);
 </script>
 
 <template>
-  <SiteHeader current="app">
-    <button id="map-toggle" type="button" :hidden="!mapReady" @click="toggleMap">{{ mapHidden ? 'Show map' : 'Hide map' }}</button>
-  </SiteHeader>
+  <SiteHeader current="app" />
 
   <StopMap
     v-if="timetable" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null" :dark="dark"
     @tap="onTap" @ready="onMapReady"
-  />
+  >
+    <button v-if="mapReady && !mapHidden" id="map-toggle" class="on-map" type="button" @click="toggleMap">Hide map</button>
+  </StopMap>
 
   <main>
     <p id="status" role="status">{{ problem || (timetable ? '' : 'Loading the timetable…') }}</p>
@@ -224,6 +226,7 @@ onMounted(start);
 
     <section id="app" :hidden="!timetable">
       <template v-if="timetable">
+        <button v-if="mapReady && mapHidden" id="show-map" type="button" @click="toggleMap">Show map</button>
         <StopSearch ref="search" :stops="timetable.snapshot.stops" @choose="choose" @located="onLocated" @typing="onTyping" />
         <NearbyStops id="choices" :choices="choices" @choose="choose" />
         <div id="warnings">
@@ -239,6 +242,7 @@ onMounted(start);
               v-for="side in board.sides" :key="side.id" v-bind="side" :routes="timetable.snapshot.routes"
               @more="expanded.add(side.id)"
             />
+            <p v-if="board.estimated" id="estimates" class="details">≈ marks an estimated time.</p>
           </template>
         </div>
         <NearbyStops id="close-by" :choices="closeBy" @choose="choose" />
@@ -246,6 +250,6 @@ onMounted(start);
       </template>
     </section>
 
-    <SiteFooter />
+    <SiteFooter compact />
   </main>
 </template>

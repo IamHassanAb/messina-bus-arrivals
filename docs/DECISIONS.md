@@ -42,6 +42,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 032 | The map and 3D libraries come from npm and are served with the site, not from jsDelivr | Accepted 2026-12-27 | The CDN made the browser tests flaky; `package-lock.json` fixes the versions. Changes where the library in 024 comes from |
 | 033 | The site's address is `bus.hassanab.com`, and publishing doesn't wait for ATM's next timetable | Accepted 2026-12-27 | A name of its own, and the site can be tried on real phones now; the page already says when the timetable has ended |
 | 034 | Bus positions are also fetched when BusOne's WebSocket says there are new ones. The 30 s check stays underneath, and live times use only that. Narrows 006; changes how often 026 asks | Accepted 2026-12-28 | New positions come every few seconds, so a marker could be half a minute behind for no reason. Server-Sent Events would suit, but BusOne offers none |
+| 035 | The same header on every page, holding only the name, the four pages and the light/dark switch; a grouped footer, and a short one on the map screen; the build ships the third-party licences | Accepted 2026-12-28 | Page buttons beside the navigation and a footer of equal lines looked disorganised; MapLibre's licence text was missing from the built site |
 
 ## How each decision shapes the architecture
 
@@ -80,3 +81,4 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 032 | The site serves its own map and 3D code, so no visitor's browser asks a CDN for it. | A CDN: a smaller repository setup, but one more outside service and a hash to keep by hand. |
 | 033 | A DNS record on `hassanab.com` points at the host. The reuse questions to ATM and BusOne still come before 1.0.0. | The free `*.pages.dev` address: no DNS to set up. |
 | 034 | A connection to BusOne while the map shows, and small extra fetches of positions (about 500 bytes each) as they are published. | Polling only: simpler, with markers up to 30 s behind. |
+| 035 | Buttons that act on one thing sit on it. The map screen's footer leaves the map credits to the map's own control. | A menu button on phones: a shorter header, but the pages are hidden behind it. |
