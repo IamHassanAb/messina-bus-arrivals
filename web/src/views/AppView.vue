@@ -33,6 +33,7 @@ const search = ref(null);
 const mapReady = ref(false);
 const mapHidden = ref(false);
 const typing = ref(false);
+const placing = ref(false); // the next tap on the map says where the user is
 let framed = null; // stop whose next bus has been brought into view
 let position = null; // the last answer to "Near me", for a map that loads after it
 
@@ -122,6 +123,7 @@ async function update() {
 
 function choose(id) {
   search.value?.cancel();
+  placing.value = false;
   stopId.value = id;
   expanded.clear();
   choices.value = null;
@@ -163,6 +165,7 @@ const closeBy = computed(() => {
 });
 
 function onLocating() {
+  placing.value = false;
   choices.value = null;
   position = null;
   map.value?.showUser();
@@ -173,6 +176,23 @@ function onLocated({ latitude, longitude, accuracy }, usable) {
   map.value?.showUser(...position);
   if (usable) offer('Stops near you', nearestPlaces(timetable.value.places, latitude, longitude));
 }
+
+function togglePlacing() {
+  placing.value = !placing.value;
+  if (placing.value) search.value?.cancel(); // a location still on its way would take the spot back
+}
+
+/** The user's own word for where they are beats the device's. */
+function onPlace({ lat, lon }) {
+  placing.value = false;
+  position = [lat, lon, undefined, true]; // a dot with no circle
+  map.value.showUser(...position);
+  offer('Stops near the spot you picked', nearestPlaces(timetable.value.places, lat, lon));
+}
+
+const stopPlacing = ({ key }) => { if (key === 'Escape') placing.value = false; };
+onMounted(() => document.addEventListener('keydown', stopPlacing));
+onUnmounted(() => document.removeEventListener('keydown', stopPlacing));
 
 function onTap(hits) {
   if (hits.length === 1) return choose(hits[0].ids[0]);
@@ -191,6 +211,7 @@ function onMapReady() {
 
 async function toggleMap() {
   mapHidden.value = !mapHidden.value;
+  placing.value = false;
   await nextTick();
   document.getElementById(mapHidden.value ? 'show-map' : 'map-toggle')?.focus(); // the button pressed has gone
   if (!mapHidden.value) map.value?.resize();
@@ -223,10 +244,13 @@ onMounted(start);
   <SiteHeader current="app" />
 
   <StopMap
-    v-if="timetable" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null" :dark="dark"
-    @tap="onTap" @ready="onMapReady"
+    v-if="timetable" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null" :dark="dark" :placing="placing"
+    @tap="onTap" @place="onPlace" @ready="onMapReady"
   >
-    <button v-if="mapReady && !mapHidden" id="map-toggle" class="on-map" type="button" @click="toggleMap">Hide map</button>
+    <div v-if="mapReady && !mapHidden" class="on-map">
+      <button id="map-toggle" type="button" @click="toggleMap">Hide map</button>
+      <button id="set-position" type="button" @click="togglePlacing">{{ placing ? 'Cancel' : 'Set my position' }}</button>
+    </div>
   </StopMap>
 
   <main>
@@ -236,7 +260,7 @@ onMounted(start);
     <section id="app" :hidden="!timetable">
       <template v-if="timetable">
         <button v-if="mapReady && mapHidden" id="show-map" type="button" @click="toggleMap">Show map</button>
-        <StopSearch ref="search" :stops="timetable.snapshot.stops" :describe="timetable.describe" @choose="choose" @locating="onLocating" @located="onLocated" @typing="onTyping" />
+        <StopSearch ref="search" :stops="timetable.snapshot.stops" :describe="timetable.describe" :can-place="mapReady" @choose="choose" @locating="onLocating" @located="onLocated" @typing="onTyping" />
         <NearbyStops id="choices" :choices="choices" @choose="choose" />
         <div id="warnings">
           <p v-for="warning in board?.warnings" :key="warning" class="warning">{{ warning }}</p>

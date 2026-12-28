@@ -56,10 +56,11 @@ const zoomFor = (lat, radius) => Math.min(STOPS_ZOOM, Math.log2((78271.5 * Math.
 
 /**
  * `onTap` gets the places under a finger, nearest first (more than one only if they
- * can't be told apart). `onZoom` is told whether stops are hidden.
+ * can't be told apart). `onPlace` gets the spot picked while the user is setting their
+ * position. `onZoom` is told whether stops are hidden.
  * Rejects if the library or WebGL is unavailable.
  */
-export async function createStopMap(container, places, { start, dark, onTap, onZoom }) {
+export async function createStopMap(container, places, { start, dark, onTap, onPlace, onZoom }) {
   const style = await backgroundStyle(dark);
   const map = new maplibregl.Map({
     container,
@@ -114,8 +115,21 @@ export async function createStopMap(container, places, { start, dark, onTap, onZ
   map.on('zoomend', zoomChanged);
   zoomChanged();
 
+  let placing = false;
+  /** From far out a finger is hundreds of metres wide, so the first tap only comes closer. */
+  function pick(at) {
+    if (map.getZoom() < STOPS_ZOOM) map.easeTo({ center: at, zoom: STOPS_ZOOM });
+    else onPlace({ lat: at.lat, lon: at.lng });
+  }
+  // Without a pointer: the arrows move the map and Enter takes its middle.
+  map.getCanvas().addEventListener('keydown', ({ key }) => { if (placing && key === 'Enter') pick(map.getCenter()); });
+
   map.on('click', ({ point, lngLat, originalEvent }) => {
     if (originalEvent.target.closest?.('.bus')) return; // a bus was tapped, not a stop
+    if (placing) {
+      pick(lngLat);
+      return;
+    }
     if (!map.getLayer('stops')) return; // between two styles
     const box = [[point.x - TAP_PIXELS, point.y - TAP_PIXELS], [point.x + TAP_PIXELS, point.y + TAP_PIXELS]];
     const found = map.queryRenderedFeatures(box, { layers: ['dots', 'stops'] });
@@ -133,8 +147,8 @@ export async function createStopMap(container, places, { start, dark, onTap, onZ
     // Take the closest unless another is almost as close to the finger.
     onTap(hits.filter((hit) => hit.away - hits[0].away < 12).map((hit) => hit.place));
   });
-  map.on('mouseenter', 'stops', () => { map.getCanvas().style.cursor = 'pointer'; });
-  map.on('mouseleave', 'stops', () => { map.getCanvas().style.cursor = ''; });
+  map.on('mouseenter', 'stops', () => { if (!placing) map.getCanvas().style.cursor = 'pointer'; });
+  map.on('mouseleave', 'stops', () => { if (!placing) map.getCanvas().style.cursor = ''; });
 
   // Buses are page elements, not map layers, so their line numbers show even without tiles.
   const buses = new Map(); // feed id -> marker
@@ -201,6 +215,11 @@ export async function createStopMap(container, places, { start, dark, onTap, onZ
       selected = [{ lon: place.lon, lat: place.lat }];
       map.getSource('selected')?.setData(points(selected));
       map.easeTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), STOPS_ZOOM) });
+    },
+    setPlacing(on) {
+      placing = on;
+      map.getCanvas().style.cursor = on ? 'crosshair' : '';
+      container.classList.toggle('placing', on); // buses let the tap through: see base.css
     },
     /** The circle shows how sure the position is; the dot only goes with one that is usable. */
     showUser(lat, lon, radius, exact) {
