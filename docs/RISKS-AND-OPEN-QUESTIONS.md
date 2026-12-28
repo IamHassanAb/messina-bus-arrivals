@@ -35,7 +35,7 @@ The validation scripts and recordings include scraped Smart Pole data, whose ter
 | Nobody actively maintains it | Slow fixes; the hosted instance may stop | Simple design; unattended failure modes table in [PILLARS](PILLARS.md); README says best effort and invites forks |
 | BusOne revokes access or changes terms | No live data | `scheduled_only` mode; credit and contact BusOne |
 | No open licence for ATM's data | Public launch blocked | Contact ATM before launch; credit ATM |
-| Timetable expires 31 Dec 2026 (27 Dec: BusOne added only 2 Jan, line 34, marked provisional) | Wrong or no arrivals | Daily build; `timetable_expired` state |
+| Timetable expires 31 Dec 2026 (28 Dec: BusOne added only 1–3 Jan, about 20 lines, marked provisional) | Wrong or no arrivals | Daily build; `timetable_expired` state |
 | BusOne may extend a missing period by reusing weekdays | A stale timetable looks valid | Read `provisional` in its `status.json`; warn when true |
 | Live coverage is partial | Users see "scheduled" for buses that are live | Clear labelling; never imply completeness |
 | OpenFreeMap is down or changes | No background map, or no map | Arrivals and search work without the map |
