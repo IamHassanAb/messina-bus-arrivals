@@ -6,6 +6,7 @@ export const POLL_SECONDS = 30;
 export const NOTICES_URL = 'wss://proxy.busone.app/messina/ws';
 const NOTICE_GAP = 5; // seconds; notices do not bring fetches any closer together than this
 const RECONNECT_SECONDS = 5; // doubles after each failed connection, up to a minute
+const QUIET_SECONDS = 60; // notices come every few seconds, so silence this long means a dead line
 const TIMEOUT_MS = 10000;
 
 let waitUntil = 0; // set when BusOne asks us to slow down
@@ -46,10 +47,14 @@ function poller(url, parse) {
     }
   }
 
+  /** Milliseconds until a request at least `gap` seconds after the last one may be made. */
+  feed.readyIn = (gap) => Math.max(0, requestedAt + gap * 1000 - Date.now(), waitUntil - Date.now());
+  feed.busy = () => pending !== null;
+
   /** Fetches unless the last request is within `gap` seconds. Resolves to true if anything was requested. */
   feed.refresh = (gap = POLL_SECONDS - 2) => {
     if (pending) return pending;
-    if (Date.now() < waitUntil || Date.now() - requestedAt < gap * 1000) return Promise.resolve(false);
+    if (feed.readyIn(gap) > 0) return Promise.resolve(false);
     requestedAt = Date.now();
     pending = request().then(() => { pending = null; return true; });
     return pending;
@@ -70,34 +75,70 @@ export const refreshVehicles = () => positions.refresh();
  */
 export function watchVehicles(onNew) {
   let socket;
-  let timer;
+  let reconnect;
+  let quiet; // runs out if the line says nothing
+  let due = null; // a fetch that a notice has asked for
+  let announced = 0; // the newest positions BusOne has spoken of
   let wait = RECONNECT_SECONDS;
   let stopped = false;
+
+  const behind = () => announced > (positions.data?.header.timestamp ?? 0);
+
+  /** Fetches what was announced, as soon as the gap between fetches allows. */
+  function catchUp() {
+    due ??= setTimeout(async () => {
+      due = null;
+      if (!behind()) return; // the regular check has brought it
+      const underWay = positions.busy();
+      if (await positions.refresh(NOTICE_GAP) && !stopped) onNew();
+      if (underWay && !stopped && behind()) catchUp(); // that reply was asked for before the notice
+    }, positions.readyIn(NOTICE_GAP) + 50); // a little over, as timers can be early
+  }
+
+  function hangUp() {
+    clearTimeout(quiet);
+    if (!socket) return;
+    socket.onmessage = null;
+    socket.onclose = null;
+    socket.close();
+  }
+
+  /** The line closed or went silent: let go of it, and try again after a while. */
+  function lost() {
+    hangUp();
+    reconnect = setTimeout(connect, wait * 1000);
+    wait = Math.min(wait * 2, 60);
+  }
+
+  const expectWord = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(lost, QUIET_SECONDS * 1000);
+  };
 
   async function connect() {
     enabled ??= liveEnabled();
     if (!await enabled || stopped) return;
     socket = new WebSocket(NOTICES_URL);
-    socket.onmessage = async ({ data }) => {
+    socket.onmessage = ({ data }) => {
       wait = RECONNECT_SECONDS;
+      expectWord();
       let notice;
       try { notice = JSON.parse(data); } catch { return; }
       // BusOne repeats itself, and speaks of the other feeds too.
-      if (notice?.type !== 'vehicle_positions' || !(notice.timestamp > (positions.data?.header.timestamp ?? 0))) return;
-      if (await positions.refresh(NOTICE_GAP) && !stopped) onNew();
+      if (notice?.type !== 'vehicle_positions' || !(notice.timestamp > announced)) return;
+      announced = notice.timestamp;
+      if (behind()) catchUp();
     };
-    socket.onclose = () => {
-      if (stopped) return;
-      timer = setTimeout(connect, wait * 1000);
-      wait = Math.min(wait * 2, 60);
-    };
+    socket.onclose = lost;
+    expectWord(); // also gives up on a connection that never opens
   }
 
   connect();
   return () => {
     stopped = true;
-    clearTimeout(timer);
-    socket?.close();
+    clearTimeout(reconnect);
+    clearTimeout(due);
+    hangUp();
   };
 }
 

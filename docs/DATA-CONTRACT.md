@@ -77,7 +77,7 @@ A bus is shown if its trip calls at the chosen place and `current_stop_sequence`
 { "type": "vehicle_positions", "timestamp": 1798420364, "count": 4 }
 ```
 
-A `vehicle_positions` notice with a `timestamp` newer than the positions held fetches them, at most every 5 s. Other types are ignored: live times keep their 30 s check. The page sends nothing. If the connection drops it is opened again after 5 s, then 10 s and so on up to a minute, and the 30 s check goes on meanwhile.
+A `vehicle_positions` notice with a `timestamp` newer than the positions held fetches them, at most every 5 s. A notice that comes sooner than that is remembered and fetched when the 5 s are up. Other types are ignored: live times keep their 30 s check. The page sends nothing. If the connection drops, or says nothing for a minute, it is opened again after 5 s, then 10 s and so on up to a minute, and the 30 s check goes on meanwhile.
 
 ## Config file
 
