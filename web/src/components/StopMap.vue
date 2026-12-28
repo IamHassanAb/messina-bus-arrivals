@@ -7,6 +7,8 @@ const props = defineProps({
   start: { type: Object, default: null }, // the place to open on
   dark: Boolean,
   placing: Boolean, // the next tap says where the user is
+  hint: { type: String, default: 'Tap the map where you are' }, // what that tap is for
+  journey: Boolean, // the map shows a journey, not stops to choose from
 });
 const emit = defineEmits(['tap', 'place', 'moved', 'ready', 'failed']);
 
@@ -50,6 +52,7 @@ defineExpose({
   select: (place) => map?.select(place),
   showUser: (...position) => map?.showUser(...position),
   showBuses: (list) => map?.showBuses(list),
+  showEnds: (ends, fit) => map?.showEnds(ends, fit),
   fit: (place, list) => map?.fit(place, list),
   resize: () => map?.resize(),
 });
@@ -58,7 +61,7 @@ defineExpose({
 <template>
   <section id="map-area" aria-label="Map of stops" :hidden="failed">
     <div id="map" ref="container" />
-    <p id="zoom-hint" role="status" :hidden="!zoomedOut && !placing">{{ placing ? 'Tap the map where you are' : 'Zoom in to see stops' }}</p>
+    <p id="zoom-hint" role="status" :hidden="!placing && (journey || !zoomedOut)">{{ placing ? hint : 'Zoom in to see stops' }}</p>
     <slot />
   </section>
 </template>

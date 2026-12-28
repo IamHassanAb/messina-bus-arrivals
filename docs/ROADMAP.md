@@ -47,10 +47,10 @@ Done when: all of the above is online, every stop can be found by typing, and "N
 
 ## 0.4.0: journeys
 From the user's position, or a chosen start, to a destination picked from stops, landmarks or the map: the lines to take, where to change, and the walks between. The route is worked out in the browser, so no service is told the start or the destination. The map still loads its pictures from OpenFreeMap for the area shown, which reveals roughly where that is.
-- Each trip's last stop goes into the data.
-- A route finder (RAPTOR), with no screen yet.
-- Picking a destination, and up to three results.
-- The journey drawn on the map.
+- Each trip's last stop goes into the data (built).
+- A route finder (RAPTOR) (built).
+- Picking a destination, and up to three results (built, decisions 044 and 045).
+- The journey drawn on the map (to do; so far only the start and destination are marked).
 
 A date without a timetable says so, never "no route". Times without live data are labelled as scheduled. Address search is left out, since it would send what is typed to another company. If ATM has published no new timetable when 0.3.0 is out, install and favourites is released first, as 0.4.0, and journeys become 0.5.0.
 

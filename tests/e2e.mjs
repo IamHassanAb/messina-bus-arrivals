@@ -25,7 +25,7 @@ const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.m
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A small timetable and live feed around the present moment. */
-function fixtures({ ended = false, pair = false, modelled = false, many = false, terminus = false } = {}) {
+function fixtures({ ended = false, pair = false, modelled = false, many = false, terminus = false, journeys = false, cancelled } = {}) {
   const epoch = Math.floor(Date.now() / 1000);
   const { date, secs } = romeNow(new Date(epoch * 1000));
   const startDate = date.replaceAll('-', '');
@@ -57,6 +57,20 @@ function fixtures({ ended = false, pair = false, modelled = false, many = false,
       } }],
     },
   };
+  // For directions: line 8 ends at Beta Square, too far to walk, and line 42 goes on from there.
+  if (journeys) {
+    data.snapshot.stops[2] = ['Beta Square', 38.23, 15.58];
+    data.snapshot.stops[3] = ['Omega Depot', 38.26, 15.6];
+    data.snapshot.routes.q = ['42', '', '#c62828', '#ffffff'];
+    data.snapshot.trips = {
+      t1: ['r', 'daily', 'Port', '2', secs + 720, 3], t2: ['r', 'daily', 'Port', '2', secs + 1320, 3],
+      late: ['q', 'daily', 'Depot', '3', secs + 1500, 2],
+    };
+    data.snapshot.departures = { 1: data.snapshot.departures[1], 2: [[secs + 900, 'late', 1]] }; // only the first line 8 bus makes it
+  }
+  if (cancelled) {
+    data.updates.entity = [{ id: 'u1', trip_update: { trip: { trip_id: cancelled, start_date: startDate, schedule_relationship: 'CANCELED' } } }];
+  }
   // A stop that nothing leaves from, where line 42 finishes.
   if (terminus) {
     data.snapshot.stops[3] = ['Omega Depot', 38.21, 15.57];
@@ -1207,6 +1221,243 @@ describe('stop page', () => {
     await type('42');
     assert.deepEqual(await found(), ['Beta Square', 'Omega Depot']);
     assert.equal(await text('#results li:last-child .details'), 'last stop of line 42 · stop 3');
+    assert.deepEqual(errors, []);
+  });
+
+  const directions = async (options = {}) => {
+    await open('', options);
+    await click('#mode-directions');
+    await until(`document.getElementById('to-box') !== null`, 'the directions');
+  };
+  const fill = (box, value) => js(`(() => {
+    const input = document.getElementById('${box}-box');
+    input.focus();
+    input.value = ${JSON.stringify(value)};
+    input.dispatchEvent(new Event('input'));
+  })()`);
+  const offered = () => js(`[...document.querySelectorAll('#suggestions button span:first-child')].map((name) => name.textContent)`);
+  const choose = async (box, value, name) => {
+    await fill(box, value);
+    // Pick by number, so that no text is pasted into the page's code.
+    let at = -1;
+    for (const end = Date.now() + 20000; at < 0; at = (await offered()).indexOf(name)) {
+      assert.ok(Date.now() < end, `${name} was not offered`);
+      await sleep(50);
+    }
+    await js(`document.querySelectorAll('#suggestions button')[${Number(at)}].click()`);
+  };
+  const cards = () => js(`[...document.querySelectorAll('article.journey')].map((card) => card.innerText.replace(/\\s+/g, ' '))`);
+  const note = () => text('#journey-note');
+  const card = () => until(`document.querySelector('article.journey') !== null`, 'a journey');
+  // At Alpha Street, a public place for a made-up timetable.
+  const AT_ALPHA = { latitude: 38.1901, longitude: 15.55, accuracy: 20 };
+
+  it('loads directions only when asked for', async () => {
+    await open('');
+    const loaded = `performance.getEntriesByType('resource').some((r) => r.name.includes('DirectionsPanel'))`;
+    assert.equal(await js(loaded), false);
+    await click('#mode-directions');
+    await until(`document.getElementById('to-box') !== null`, 'the directions');
+    assert.equal(await js(loaded), true);
+    assert.equal(await note(), 'Choose where you are going.');
+    assert.equal(await js(`document.getElementById('search').offsetParent`), null); // the stop search steps aside
+    await click('#mode-departures');
+    await until(`document.getElementById('search').offsetParent !== null`, 'the stop search back');
+    assert.deepEqual(errors, []);
+  });
+
+  it('shows the way from where you are to a stop, with live times', async () => {
+    await directions({ journeys: true, location: AT_ALPHA });
+    await choose('to', 'omega', 'Omega Depot');
+    await card();
+    await until(`document.querySelector('article.journey').textContent.includes('late')`, 'the live times');
+    const [first] = await cards();
+    assert.match(first, /1 change .*8 towards Port .*Alpha Street live · 3 min late .*Beta Square scheduled.*42 towards Depot .*Beta Square scheduled .*Omega Depot/);
+    assert.equal(await js('location.search'), ''); // neither end goes into the address
+    assert.equal(await js(`document.getElementById('to-box').value`), 'Omega Depot');
+    assert.deepEqual(errors, []);
+  });
+
+  it('opens the departures of a stop named in a journey', async () => {
+    await directions({ journeys: true, location: AT_ALPHA });
+    await choose('to', 'omega', 'Omega Depot');
+    await card();
+    await click('article.journey button.to-stop');
+    await until(`location.search === '?stop=1'`, 'the stop to open'); // Alpha Street, where the bus is boarded
+    assert.equal(await js(`document.getElementById('mode-departures').getAttribute('aria-pressed')`), 'true');
+    assert.equal(await text('#stop h2'), 'Alpha Street');
+    assert.deepEqual(errors, []);
+  });
+
+  it('keeps the ways when live position stops under them', async () => {
+    await directions({ journeys: true, location: AT_ALPHA });
+    await mapReady();
+    await click('#live');
+    await until(`document.querySelector('.directions [role=status]').textContent === 'Showing your live position.'`, 'the position');
+    await choose('to', 'omega', 'Omega Depot');
+    await card();
+    await click('#map-toggle'); // hiding the map switches live position off
+    await until(`document.getElementById('show-map') !== null`, 'the map to be hidden');
+    await sleep(200);
+    assert.ok((await cards()).length);
+    assert.deepEqual(errors, []);
+  });
+
+  it('keeps the ways when "Set my position" ends live position, and is then cancelled', async () => {
+    await directions({ journeys: true, location: AT_ALPHA });
+    await mapReady();
+    await click('#live');
+    await until(`document.querySelector('.directions [role=status]').textContent === 'Showing your live position.'`, 'the position');
+    await choose('to', 'omega', 'Omega Depot');
+    await card();
+    await click('#set-position');
+    await click('#set-position'); // Cancel
+    await sleep(200);
+    assert.ok((await cards()).length);
+    assert.deepEqual(errors, []);
+  });
+
+  it('forgets the old position when "Near me" cannot find a new one', async () => {
+    await directions({ location: AT_ALPHA });
+    await choose('to', 'beta', 'Beta Square');
+    await card();
+    await js(`navigator.geolocation.watchPosition = (found, refused) => {
+      setTimeout(() => refused({ code: 1, PERMISSION_DENIED: 1 }), 0);
+      return 1;
+    }`);
+    await click('#mode-departures');
+    await click('#nearby');
+    await until(`document.body.textContent.includes('Location is not allowed')`, 'the refusal');
+    await click('#mode-directions');
+    await until(`document.getElementById('journey-note').textContent.startsWith('Your position is not known')`, 'the note');
+    assert.equal((await cards()).length, 0);
+    assert.deepEqual(errors, []);
+  });
+
+  it('goes on from where "Near me" last found you', async () => {
+    await directions({ location: AT_ALPHA });
+    await choose('to', 'beta', 'Beta Square');
+    await card();
+    assert.match(await text('#walk-all'), /about 1[12] min/);
+    // Half way to Beta Square by now.
+    await js(`navigator.geolocation.watchPosition = (found) => {
+      setTimeout(() => found({ coords: { latitude: 38.1925, longitude: 15.552, accuracy: 20 }, timestamp: Date.now() }), 0);
+      return 1;
+    }`);
+    await click('#mode-departures');
+    await click('#nearby');
+    await until(`document.querySelector('#choices button') !== null`, 'the stops near you');
+    await click('#mode-directions');
+    await until(`/about [567] min/.test(document.getElementById('walk-all')?.textContent)`, 'the shorter walk');
+    assert.deepEqual(errors, []);
+  });
+
+  it('asks where you start when it cannot find you, and takes a stop instead', async () => {
+    await directions({ journeys: true, before: `navigator.geolocation.watchPosition = (found, refused) => { setTimeout(() => refused({ code: 1, PERMISSION_DENIED: 1 }), 0); return 1; };` });
+    await choose('to', 'beta', 'Beta Square');
+    await until(`document.getElementById('journey-note').textContent.startsWith('Location is not allowed')`, 'the refusal');
+    assert.equal(await note(), 'Location is not allowed. Choose where you start.');
+    await choose('from', 'alpha', 'Alpha Street');
+    await card();
+    assert.match((await cards())[0], /no changes .*8 towards Port .*Alpha Street .*Beta Square/);
+    assert.deepEqual(errors, []);
+  });
+
+  it('offers the walk too when it is short', async () => {
+    await directions();
+    await choose('from', 'alpha', 'Alpha Street');
+    await choose('to', 'beta', 'Beta Square');
+    await card();
+    assert.match(await text('#walk-all'), /^Walk all the way: about 1[12] min\.$/);
+    assert.deepEqual(errors, []);
+  });
+
+  it('offers well-known places, and finds them by other words', async () => {
+    await directions();
+    await fill('to', '');
+    assert.equal((await offered())[0], 'Duomo (cathedral)');
+    await fill('to', 'ospedale');
+    assert.deepEqual((await offered()).sort(), ['Ospedale Papardo (hospital)', 'Ospedale Piemonte (hospital)', 'Policlinico (university hospital)']);
+    await fill('to', 'qqq');
+    assert.deepEqual(await offered(), []);
+    assert.deepEqual(errors, []);
+  });
+
+  it('says there is no timetable rather than that there is no way', async () => {
+    // No service on any day: the weekly timetable is over and nothing was added.
+    await directions({ journeys: true, before: `const real = window.fetch; window.fetch = async (input, init) => {
+      const response = await real(input, init);
+      if (!String(input.url ?? input).endsWith('data/snapshot.json')) return response;
+      const snapshot = await response.json();
+      snapshot.calendar.daily = ['1111111', '2020-01-01', '2020-01-31'];
+      return new Response(JSON.stringify(snapshot));
+    };` });
+    await choose('from', 'alpha', 'Alpha Street');
+    await choose('to', 'beta', 'Beta Square');
+    await until(`document.getElementById('journey-note').textContent.startsWith('There is no timetable')`, 'the answer');
+    assert.equal(await note(), 'There is no timetable for today, so no journey can be worked out.');
+    assert.match(await js(`document.querySelector('.directions .warning').textContent`), /timetable ended on 2020-01-31/);
+    assert.deepEqual(errors, []);
+  });
+
+  it('says a bus is cancelled no longer by not offering it', async () => {
+    await directions({ journeys: true, cancelled: 't1' });
+    await choose('from', 'alpha', 'Alpha Street');
+    await choose('to', 'beta', 'Beta Square');
+    // The first bus, five minutes away, is cancelled: the next is the one fifteen minutes away.
+    await until(`document.querySelector('article.journey')?.textContent.match(/Leave in 1[345] min/)`, 'the later bus');
+    assert.equal((await cards()).length, 1);
+    assert.deepEqual(errors, []);
+  });
+
+  for (const scheme of ['light', 'dark']) {
+    it(`has no accessibility violations in directions, in ${scheme} colours`, async () => {
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+      await directions({ journeys: true, location: AT_ALPHA });
+      const audit = async () => {
+        await js(AXE);
+        const { result } = await send('Runtime.evaluate', {
+          expression: `axe.run().then(({ violations }) => violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ') + ' ' + n.any.map((a) => a.message).join(' ')).join(' | ')))`,
+          awaitPromise: true,
+          returnByValue: true,
+        });
+        assert.deepEqual(result.value, []);
+      };
+      await fill('to', '');
+      await audit();
+      await choose('to', 'omega', 'Omega Depot');
+      await card();
+      await audit();
+      await send('Emulation.setEmulatedMedia', { features: [] });
+    });
+  }
+
+  it('takes an end of the journey from a tap on the map, showing the map if it was hidden', async () => {
+    await directions({ location: AT_ALPHA });
+    await mapReady();
+    // Two chosen ends frame the map, so its middle is half way between them.
+    await choose('from', 'alpha', 'Alpha Street');
+    await choose('to', 'beta', 'Beta Square');
+    await card();
+    await sleep(1500);
+    await click('#map-toggle');
+    await until(`document.getElementById('show-map') !== null`, 'the map to be hidden');
+    await fill('to', '');
+    await until(`document.getElementById('pick-map') !== null`, 'the shortcut');
+    await click('#pick-map');
+    await until(`document.getElementById('zoom-hint').textContent === 'Tap where you want to go'`, 'the hint');
+    // The keyboard's way of tapping: Enter takes the middle of the map. From far out the first
+    // Enter only comes closer, as a first tap does; the second takes the point.
+    const enter = async () => {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    };
+    await enter();
+    await sleep(1500);
+    await enter();
+    await until(`document.getElementById('to-box').value === 'Point on the map'`, 'the point');
+    // Half way is nearer on foot than by bus, so only the walk is offered.
+    await until(`/about [567] min/.test(document.getElementById('walk-all')?.textContent)`, 'the walk to half way');
     assert.deepEqual(errors, []);
   });
 
