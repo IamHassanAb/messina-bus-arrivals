@@ -307,6 +307,8 @@ function onPlace({ lat, lon }) {
   offer('Stops near the spot you picked', nearestPlaces(timetable.value.places, lat, lon));
 }
 
+// However placing ends (Cancel, Escape, a hidden map), no end of a journey is waiting for a tap.
+watch(placing, (on) => { if (!on) picking.value = null; });
 const stopPlacing = ({ key }) => { if (key === 'Escape') placing.value = false; };
 const hint = computed(() => ({ from: 'Tap where you start', to: 'Tap where you want to go' }[picking.value] ?? 'Tap the map where you are'));
 onMounted(() => document.addEventListener('keydown', stopPlacing));
@@ -375,9 +377,9 @@ async function onPick(which) {
   placing.value = true;
 }
 
-function onJourneyEnds(from, to) {
+function onJourneyEnds(from, to, fit) {
   journeyEnds = [from, to];
-  map.value?.showEnds(journeyEnds);
+  map.value?.showEnds(journeyEnds, fit);
 }
 
 function onAsking(asking) {

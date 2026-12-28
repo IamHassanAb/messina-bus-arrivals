@@ -40,7 +40,8 @@ const touch = matchMedia('(pointer: coarse)');
 let giveUp = null; // ends the location request under way
 let network = null;
 let asked = 0; // the latest question: an older answer is dropped
-let drawn = []; // the ends the map was last shown
+let drawn = []; // the ends last answered
+let drawnAt = ''; // and where they were
 
 const places = Object.fromEntries(landmarks.map((place) => [place.id, place]));
 // "place-" keeps their names apart from stop numbers.
@@ -146,6 +147,13 @@ onUnmounted(() => giveUp?.());
 
 const point = (end) => (end?.mine ? props.known ?? located.value : end);
 const ready = computed(() => Boolean(point(from.value) && point(to.value)));
+// Where the two ends are, to about 100 m: live position moves them.
+const spots = computed(() => [from.value, to.value].map((end) => {
+  const at = point(end);
+  return at ? `${at.lat.toFixed(3)},${at.lon.toFixed(3)}` : '';
+}).join(' '));
+// Live position can be switched off under a journey: the last position it gave still serves.
+watch(() => props.known, (next, last) => { if (!next && last) located.value = last; });
 const minute = computed(() => Math.floor(props.now.getTime() / 60000));
 // Read again as time passes, so that a bus cancelled meanwhile is planned around.
 const cancelled = computed(() => cancelledTrips(feed.current(props.now.getTime() / 1000).index).sort().join());
@@ -172,10 +180,12 @@ async function plan() {
   const options = { cancelled: new Set(cancelled.value.split(',')) };
   answer.value = { ...planJourneys(network, [a.lat, a.lon], [b.lat, b.lon], time, options), date: time.date };
   emit('asking', true);
-  if (changed) emit('show', a, b);
+  // A new question fits the map to its ends; a move only redraws them.
+  if (changed || spots.value !== drawnAt) emit('show', a, b, changed);
   drawn = ends;
+  drawnAt = spots.value;
 }
-watch([from, to, ready, minute, cancelled, () => props.active], plan);
+watch([from, to, ready, spots, minute, cancelled, () => props.active], plan);
 
 const clockNow = computed(() => romeNow(props.now));
 const journeys = computed(() => {

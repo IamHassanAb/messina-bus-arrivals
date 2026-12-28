@@ -230,10 +230,10 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
       if (place) map.easeTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), STOPS_ZOOM) });
     },
     /** Marks the start and the destination of a journey and brings both into view; none, with an empty list. */
-    showEnds(list) {
+    showEnds(list, fit = true) {
       ends = list.map(({ lat, lon }, i) => ({ lat, lon, last: i === list.length - 1 }));
       map.getSource('ends')?.setData(points(ends));
-      if (!ends.length) return;
+      if (!ends.length || !fit) return;
       const bounds = new maplibregl.LngLatBounds();
       for (const { lat, lon } of ends) bounds.extend([lon, lat]);
       // Clear of the buttons above and the credits below.

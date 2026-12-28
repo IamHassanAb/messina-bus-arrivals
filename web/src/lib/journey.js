@@ -39,6 +39,10 @@ export function withLive(journey, index, now, epoch) {
   }
   const first = legs.indexOf(buses[0]);
   const walkFirst = first ? legs[0].secs : 0;
+  const { on, depart, route } = buses[0];
+  if (on.live && on.secs < depart && on.secs < now.secs + walkFirst) {
+    trouble.unshift(`Line ${route} is running early and may be gone before you get there.`);
+  }
   const walkLast = legs.at(-1).type === 'walk' ? legs.at(-1).secs : 0;
   return {
     ...journey,
