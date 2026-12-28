@@ -4,33 +4,27 @@ import { trackPosition } from '../lib/track.js';
 
 export function useLivePosition({ onFix, onStale, onDenied }) {
   const on = ref(false);
-  let end = null;
-  const pause = () => {
-    end?.();
-    end = null;
-  };
+  let track = null;
   const stop = () => {
     on.value = false;
-    pause();
+    track?.stop();
+    track = null;
   };
-  const run = () => {
-    end ??= trackPosition(navigator.geolocation, {
-      onFix, onStale, onDenied: () => { stop(); onDenied(); },
-    });
+  const sight = () => {
+    if (document.hidden) track?.pause();
+    else track?.resume();
   };
   const start = () => {
     on.value = true;
-    run();
-  };
-  const sight = () => {
-    if (!on.value) return;
-    if (document.hidden) pause();
-    else run();
+    track = trackPosition(navigator.geolocation, {
+      onFix, onStale, onDenied: () => { stop(); onDenied(); },
+    });
+    sight();
   };
   onMounted(() => document.addEventListener('visibilitychange', sight));
   onUnmounted(() => {
     document.removeEventListener('visibilitychange', sight);
-    pause();
+    stop();
   });
   return { on, start, stop };
 }

@@ -207,7 +207,7 @@ function onFix(coords, usable) {
   fix = { coords, usable };
   liveNote.value = usable ? 'Showing your live position.' : 'Only a rough position so far.';
   showFix(!following.value ? 'none' : better ? 'fit' : 'keep');
-  if (!usable || !listWanted) return;
+  if (!usable || !listWanted || search.value?.searching()) return; // not into a search
   const { latitude, longitude } = coords;
   if (listedAt && metres(listedAt.latitude, listedAt.longitude, latitude, longitude) < RELIST_METRES) return;
   const found = nearestPlaces(timetable.value.places, latitude, longitude);
@@ -246,12 +246,12 @@ function liveOff() {
 /** Off, then following; after the user has moved the map, back to them; while following, off. */
 function toggleLive() {
   if (live.on.value && following.value) return liveOff();
-  following.value = true;
-  if (live.on.value) return showFix('fit');
-  if (!window.isSecureContext || !navigator.geolocation) {
+  if (!live.on.value && !(window.isSecureContext && navigator.geolocation)) {
     liveNote.value = 'This browser only shares your location with a secure (https) page.';
     return;
   }
+  following.value = true;
+  if (live.on.value) return showFix('fit');
   placing.value = false;
   search.value?.cancel();
   choices.value = null;

@@ -633,6 +633,29 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('keeps the list out of a search, and brings it back after', async () => {
+    await switchOn();
+    await type('beta');
+    await js(ALPHA);
+    await sleep(300);
+    assert.equal(await text('#choices'), '');
+    assert.deepEqual(await found(), ['Beta Square']);
+    await type('');
+    await js(ALPHA);
+    await until(`document.querySelector('#choices button') !== null`, 'the list');
+    assert.deepEqual(errors, []);
+  });
+
+  it('does not look switched on where the browser cannot say where it is', async () => {
+    await open('', { before: `Object.defineProperty(navigator, 'geolocation', { value: undefined });` });
+    await mapReady();
+    await click('#live');
+    assert.match(await text('#live-note'), /^This browser only shares your location with a secure/);
+    assert.equal(await label(), 'Follow my position');
+    assert.equal(await js(`document.getElementById('live').className`), '');
+    assert.deepEqual(errors, []);
+  });
+
   it('keeps the map on you, and lets go once you move it', async () => {
     await switchOn('?stop=1');
     await js(ALPHA);

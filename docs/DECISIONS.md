@@ -47,6 +47,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 037 | "Near me" watches the position and keeps the best one under 30 s old. Stops are listed only if it is good to 250 m; "Found you" names how close. | One reading, up to 30 s old: a phone handed over one hours old and 2 km out, and the app used it. |
 | 038 | The user can set their position by tapping the map, and it stands until the next "Near me". | Trusting the device alone: no page can make it report the right place. |
 | 039 | Live position is off until asked for, follows until the user moves the map, and pauses with the page. Stops near the user are listed again after 50 m, until they pick something else. | Following from the start: battery, and the path shows in the map images loaded without being asked for. |
+| 040 | The arrivals page may be 45 KiB before the map, up from 40: the stop list, "Near me", setting the position and live position took it there. | Loading them only when first used: a wait on the first tap, on a phone network, to save about 3 KiB. |
 
 ## How each decision shapes the architecture
 
