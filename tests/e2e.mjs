@@ -496,11 +496,18 @@ describe('stop page', () => {
     await until(`location.pathname === '/app/' && location.search === '?stop=103'`, 'the app');
   });
 
-  // Counts what WebGL is asked to draw, to see whether the picture is moving.
-  const countDraws = `window.draws = 0; for (const name of ['drawArrays', 'drawElements']) {
+  // Counts what WebGL is asked to do: draw calls, and whole pictures (each starts with a clear).
+  const countDraws = `window.draws = 0; window.pictures = 0; for (const name of ['drawArrays', 'drawElements', 'clear']) {
     const real = WebGL2RenderingContext.prototype[name];
-    WebGL2RenderingContext.prototype[name] = function (...args) { window.draws++; return real.apply(this, args); };
+    const count = name === 'clear' ? 'pictures' : 'draws';
+    WebGL2RenderingContext.prototype[name] = function (...args) { window[count]++; return real.apply(this, args); };
   }`;
+  const screen = async () => (await send('Page.captureScreenshot', { format: 'png' })).data;
+  const changesIn = async (ms) => {
+    const before = await screen();
+    await sleep(ms);
+    return (await screen()) !== before;
+  };
   const drawsIn = async (ms) => {
     const start = await js('window.draws');
     await sleep(ms);
@@ -511,14 +518,15 @@ describe('stop page', () => {
   it('draws the Strait on Home, and stops when asked or out of sight', async () => {
     await openHome({ before: countDraws });
     await until('window.draws > 0', 'the drawing', 40000);
-    assert.ok(await drawsIn(1000) > 0, 'moving');
+    assert.equal(await changesIn(1000), true, 'moving');
     assert.equal(await text('#motion'), 'Pause motion');
     await click('#motion');
     await sleep(1500); // the camera settles
     assert.equal(await drawsIn(1000), 0, 'paused');
+    assert.equal(await changesIn(1000), false, 'paused, on screen');
     assert.equal(await text('#motion'), 'Play motion');
     await click('#motion');
-    assert.ok(await drawsIn(1000) > 0, 'moving again');
+    assert.equal(await changesIn(1000), true, 'moving again');
     await js(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))`);
     assert.equal(await drawsIn(1000), 0, 'hidden tab');
     assert.deepEqual(errors, []);
@@ -530,8 +538,22 @@ describe('stop page', () => {
     await until('window.draws > 0', 'the drawing', 40000);
     await sleep(1500);
     assert.equal(await text('#motion'), 'Play motion');
+    // Counted from the start: a few pictures while it settles, never a run of them.
+    assert.ok(await js('window.pictures') <= 6, `${await js('window.pictures')} pictures`);
     assert.equal(await drawsIn(1000), 0);
     await send('Emulation.setEmulatedMedia', { features: [] });
+  });
+
+  it('follows a change of the reduced motion setting', async () => {
+    await openHome({ before: countDraws });
+    await until('window.draws > 0', 'the drawing', 40000);
+    assert.equal(await text('#motion'), 'Pause motion');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await until(`document.getElementById('motion').textContent.trim() === 'Play motion'`, 'motion to stop');
+    await sleep(1500);
+    assert.equal(await drawsIn(1000), 0);
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    await until(`document.getElementById('motion').textContent.trim() === 'Pause motion'`, 'motion to return');
   });
 
   const wholeWithoutDrawing = async () => {
