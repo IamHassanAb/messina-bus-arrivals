@@ -43,6 +43,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 033 | The site's address is `bus.hassanab.com`, and publishing doesn't wait for ATM's next timetable | Accepted 2026-12-27 | A name of its own, and the site can be tried on real phones now; the page already says when the timetable has ended |
 | 034 | Bus positions are also fetched when BusOne's WebSocket says there are new ones. The 30 s check stays underneath, and live times use only that. Narrows 006; changes how often 026 asks | Accepted 2026-12-28 | New positions come every few seconds, so a marker could be half a minute behind for no reason. Server-Sent Events would suit, but BusOne offers none |
 | 035 | The same header on every page, holding only the name, the four pages and the light/dark switch; a grouped footer, and a short one on the map screen; the build ships the third-party licences | Accepted 2026-12-28 | Page buttons beside the navigation and a footer of equal lines looked disorganised; MapLibre's licence text was missing from the built site |
+| 036 | Stops are found in the page's own list, under the search box. A stop is chosen by a tap or Enter, never while typing. | The browser's `datalist`: it chose stop 1 as soon as "103" was begun, looks different in every browser and does not ignore accents. A ready-made autocomplete: about 19 KB for a page kept under 40. |
 
 ## How each decision shapes the architecture
 

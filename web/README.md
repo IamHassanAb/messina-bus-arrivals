@@ -31,6 +31,7 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 | `src/lib/feed.js` | Fetches the live feeds |
 | `src/lib/vehicles.js` | Picks the buses still on their way to a stop |
 | `src/lib/places.js` | Pairs the two sides of a road; finds nearby places |
+| `src/lib/search.js` | Finds stops by name, number or line |
 | `src/map/stopMap.js` | The map |
 | `public/data/snapshot.json` | The timetable; built, not committed |
 | `public/data/config.json` | Switches live data on or off |

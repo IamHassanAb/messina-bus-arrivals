@@ -227,7 +227,7 @@ onMounted(start);
     <section id="app" :hidden="!timetable">
       <template v-if="timetable">
         <button v-if="mapReady && mapHidden" id="show-map" type="button" @click="toggleMap">Show map</button>
-        <StopSearch ref="search" :stops="timetable.snapshot.stops" @choose="choose" @located="onLocated" @typing="onTyping" />
+        <StopSearch ref="search" :stops="timetable.snapshot.stops" :describe="timetable.describe" @choose="choose" @located="onLocated" @typing="onTyping" />
         <NearbyStops id="choices" :choices="choices" @choose="choose" />
         <div id="warnings">
           <p v-for="warning in board?.warnings" :key="warning" class="warning">{{ warning }}</p>
