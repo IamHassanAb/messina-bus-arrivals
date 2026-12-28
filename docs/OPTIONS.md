@@ -1,6 +1,6 @@
 # Options not used in version 1
 
-Recorded 2026-12-27. Version 0.1 is static-first ([ARCHITECTURE](ARCHITECTURE.md)). A FastAPI backend is planned for 0.4.0 ([ROADMAP](ROADMAP.md)); the hosting choices below still apply. Prices and terms were read from vendor pages that day and nothing was signed up for, so recheck before relying on them.
+Recorded 2026-12-27. Version 0.1 is static-first ([ARCHITECTURE](ARCHITECTURE.md)). A FastAPI backend is planned for 0.6.0 ([ROADMAP](ROADMAP.md)); the hosting choices below still apply. Prices and terms were read from vendor pages that day and nothing was signed up for, so recheck before relying on them.
 
 ## When to revisit
 - BusOne objects to every phone polling it.
