@@ -3,6 +3,9 @@
 Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## Unreleased
+
+## 0.2.0 (2026-12-28)
+- The site is online, on Cloudflare Pages.
 - The page footer has a "Report a problem" email link.
 - The map library comes from the site itself, no longer from jsDelivr.
 - Screen readers find the map as a named region.
