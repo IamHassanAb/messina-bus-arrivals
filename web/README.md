@@ -11,7 +11,7 @@ npm ci
 python scripts/build_snapshot.py
 npm run dev
 ```
-Open the address it prints, then `/app/?stop=103` for one stop. `live-test.html` checks that the browser can reach the live feed. `npm run build` then `npm run preview` shows the site as it will be published.
+Open the address it prints, then `/app/?stop=103` for one stop. `live-test.html` checks that the browser can reach the live feed, and `location-test.html` shows what it reports as your position. `npm run build` then `npm run preview` shows the site as it will be published.
 
 To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the network address it prints. "Near me" needs HTTPS or `localhost`, so it won't work this way.
 
@@ -31,6 +31,7 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 | `src/lib/feed.js` | Fetches the live feeds |
 | `src/lib/vehicles.js` | Picks the buses still on their way to a stop |
 | `src/lib/places.js` | Pairs the two sides of a road; finds nearby places |
+| `src/lib/search.js` | Finds stops by name, number or line |
 | `src/map/stopMap.js` | The map |
 | `public/data/snapshot.json` | The timetable; built, not committed |
 | `public/data/config.json` | Switches live data on or off |

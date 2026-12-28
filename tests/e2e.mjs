@@ -25,7 +25,7 @@ const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.m
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A small timetable and live feed around the present moment. */
-function fixtures({ ended = false, pair = false, modelled = false } = {}) {
+function fixtures({ ended = false, pair = false, modelled = false, many = false } = {}) {
   const epoch = Math.floor(Date.now() / 1000);
   const { date, secs } = romeNow(new Date(epoch * 1000));
   const startDate = date.replaceAll('-', '');
@@ -57,6 +57,8 @@ function fixtures({ ended = false, pair = false, modelled = false } = {}) {
       } }],
     },
   };
+  // More stops of one name than the list shows at first.
+  if (many) for (let n = 1; n <= 11; n += 1) data.snapshot.stops[100 + n] = [`Gamma Road ${n}`, 38.2 + n / 1000, 15.56];
   // A second stop facing the first one, with more buses than fit at once.
   if (pair) {
     data.snapshot.stops[1001] = ['Alpha Street', 38.1901, 15.55];
@@ -381,8 +383,60 @@ describe('stop page', () => {
     assert.deepEqual(result.value, []);
   });
 
+  it('shows on the location test page what the browser reports, and sends nothing', async () => {
+    // Two made-up positions: the first rough, the second a kilometre away and good.
+    const stub = `
+      const fix = (latitude, accuracy) => ({ coords: { latitude, longitude: 15.55, accuracy }, timestamp: Date.now() });
+      navigator.geolocation.getCurrentPosition = (found) => found(fix(38.19, 2000));
+      navigator.geolocation.watchPosition = (found) => { setTimeout(() => found(fix(38.199, 15)), 100); return 1; };
+      const real = window.setTimeout; window.setTimeout = (run, ms, ...rest) => real(run, ms === 30000 ? 500 : ms, ...rest);`;
+    await open('', { ready: `document.querySelector('#start[data-ready]') !== null`, before: stub }, 'location-test.html');
+    const result = () => js(`document.getElementById('result').textContent`);
+    await js(`document.getElementById('start').click()`);
+    await until(`document.getElementById('result').textContent.includes('Done.')`, 'the results');
+    assert.match(await result(), /accuracy 2000 m · 0 s old · 0 m from the first/);
+    assert.match(await result(), /accuracy 15 m · 0 s old · 100\d m from the first/);
+    assert.match(await result(), /Done\. 3 positions, best accuracy 15 m\./);
+    assert.doesNotMatch(await result(), /38\.19/); // coordinates only when asked for
+    await js(`document.getElementById('coords').click()`);
+    assert.match(await result(), /38\.19900, 15\.55000/);
+    assert.equal(await js('window.busoneCalls.length'), 0);
+    await js(AXE);
+    const audit = await send('Runtime.evaluate', {
+      expression: `axe.run().then(({ violations }) => violations.map((v) => v.id))`, awaitPromise: true, returnByValue: true,
+    });
+    assert.deepEqual(audit.result.value, []);
+    assert.deepEqual(errors, []);
+  });
+
+  it('stops the location test at once when location is refused, and can start again', async () => {
+    const stub = `
+      window.asked = 0;
+      navigator.geolocation.getCurrentPosition = (found, refused) => { window.asked++; refused({ code: 1, PERMISSION_DENIED: 1, message: 'denied' }); };
+      navigator.geolocation.watchPosition = () => { window.asked++; return 1; };`;
+    await open('', { ready: `document.querySelector('#start[data-ready]') !== null`, before: stub }, 'location-test.html');
+    for (const times of [1, 2]) {
+      await js(`document.getElementById('start').click()`);
+      await until(`document.getElementById('state').textContent === 'Done. No position at all.'`, 'the end', 5000);
+      assert.equal(await js('window.asked'), times); // no rough request or watch after a refusal
+    }
+    assert.deepEqual(errors, []);
+  });
+
   const text = (selector) => js(`document.querySelector(${JSON.stringify(selector)})?.textContent.replace(/\\s+/g, ' ').trim()`);
   const click = (selector) => js(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const type = (value) => js(`(() => {
+    const box = document.getElementById('search');
+    box.value = ${JSON.stringify(value)};
+    box.dispatchEvent(new Event('input'));
+  })()`);
+  const found = () => js(`[...document.querySelectorAll('#results button span:first-child')].map((name) => name.textContent)`);
+  const enter = async () => {
+    await js(`document.getElementById('search').focus()`);
+    for (const event of [{ type: 'keyDown', text: '\r' }, { type: 'keyUp' }]) {
+      await send('Input.dispatchKeyEvent', { ...event, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    }
+  };
 
   it('lists the stops near you', async () => {
     await open('', { location: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
@@ -403,13 +457,28 @@ describe('stop page', () => {
     }`);
     await click('#nearby');
     assert.equal(await text('#location-note'), 'Finding your location…');
-    await js(`const box = document.getElementById('search'); box.value = '1'; box.dispatchEvent(new Event('input'))`);
+    await type('alpha');
+    await click('#results button');
     await until(`location.search === '?stop=1'`, 'the stop to open');
     await js('window.arrive()');
     await sleep(300);
     assert.equal(await text('#choices'), '');
     assert.equal(await text('#location-note'), '');
     assert.deepEqual(errors, []);
+  });
+
+  it('drops a location still on its way once something is typed', async () => {
+    await open('');
+    await js(`navigator.geolocation.getCurrentPosition = (found) => {
+      window.arrive = () => found({ coords: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
+    }`);
+    await click('#nearby');
+    await type('beta');
+    await js('window.arrive()');
+    await sleep(300);
+    assert.equal(await text('#choices'), '');
+    assert.equal(await text('#location-note'), '');
+    assert.deepEqual(await found(), ['Beta Square']);
   });
 
   it('hides and shows the map, and counts the buses on the way', async () => {
@@ -814,12 +883,84 @@ describe('stop page', () => {
     assert.equal(link, 'mailto:hello@hassanab.com?subject=Messina%20bus%20arrivals%3A%20problem');
   });
 
-  it('finds a stop typed in the search box', async () => {
+  it('lists the stops that match, and waits to be told which', async () => {
     await open('');
     assert.equal(await status(), undefined);
-    await js(`const box = document.getElementById('search'); box.value = '1'; box.dispatchEvent(new Event('input'))`);
-    await until(`location.search === '?stop=1'`, 'the address to change');
+    await type('1');
+    await sleep(200);
+    assert.equal(await js('location.search'), ''); // a number can be typed in full
+    assert.deepEqual(await found(), ['Alpha Street']);
+    assert.equal(await text('#matches'), '1 stop');
+    assert.equal(await text('#results button .details'), 'line 8 · Towards Port · stop 1');
+    await type('square');
+    assert.deepEqual(await found(), ['Beta Square']);
+    await type('nowhere');
+    assert.deepEqual(await found(), []);
+    assert.match(await text('#matches'), /^No stop matches\./);
+    await enter();
+    assert.equal(await js('location.search'), '');
+    await type('alpha');
+    await enter();
+    await until(`location.search === '?stop=1'`, 'the first stop found to open');
     assert.equal(await js(`document.querySelector('#stop h2').textContent`), 'Alpha Street');
+    assert.deepEqual(await found(), []);
+    assert.equal(await js(`document.getElementById('search').value`), '');
     assert.deepEqual(errors, []);
+  });
+
+  it('shows eight stops at first, and more when asked', async () => {
+    await open('', { many: true });
+    await type('gamma');
+    assert.equal(await text('#matches'), '11 stops');
+    assert.equal((await found()).length, 8);
+    await click('#more-stops');
+    await until(`document.querySelectorAll('#results li').length === 11`, 'all eleven');
+    assert.equal(await js(`document.getElementById('more-stops')`), null);
+    assert.equal((await found()).at(-1), 'Gamma Road 11');
+    await js(AXE);
+    const { result } = await send('Runtime.evaluate', {
+      expression: `axe.run().then(({ violations }) => violations.map((v) => v.id))`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    assert.deepEqual(result.value, []);
+  });
+
+  // On a phone the map steps aside while typing. It must stay aside until a stop is chosen, or the
+  // results move under the finger.
+  it('opens the stop tapped on a phone, and brings the map back', async () => {
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    try {
+      await open('', { many: true, location: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
+      await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
+      const tap = async (selector) => {
+        const { x, y } = await js(`(() => {
+          const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+          return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+        })()`);
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      };
+      await tap('#search');
+      await until(`getComputedStyle(document.getElementById('map-area')).display === 'none'`, 'the map to step aside');
+      await send('Input.insertText', { text: 'gamma' });
+      await until(`document.querySelectorAll('#results li').length === 8`, 'the results');
+      await tap('#more-stops');
+      await until(`document.querySelectorAll('#results li').length === 11`, 'all eleven');
+      assert.equal(await js('document.activeElement.id'), 'search'); // the keyboard stays
+      assert.equal(await js(`getComputedStyle(document.getElementById('map-area')).display`), 'none');
+      await tap('#results li:nth-child(2) button');
+      await until(`location.search === '?stop=102'`, 'the tapped stop to open');
+      await until(`getComputedStyle(document.getElementById('map-area')).display !== 'none'`, 'the map to return');
+      // "Near me" from the box: the keyboard goes and the map comes back with the answer.
+      await tap('#search');
+      await until(`getComputedStyle(document.getElementById('map-area')).display === 'none'`, 'the map to step aside again');
+      await tap('#nearby');
+      await until(`document.querySelector('#choices button') !== null`, 'the stops near you');
+      await until(`getComputedStyle(document.getElementById('map-area')).display !== 'none'`, 'the map to return again');
+      assert.deepEqual(errors, []);
+    } finally {
+      await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    }
   });
 });

@@ -8,7 +8,8 @@ h1 { font-size: 1.4rem; }
 h2 { font-size: 1.2rem; line-height: 1.25; }
 a { color: var(--warm); }
 :focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
-input { width: 100%; min-height: 44px; padding: 0 .75rem; border: 1px solid var(--soft); border-radius: 4px; background: var(--card); color: var(--ink); font: 14px var(--mono); }
+input[type='checkbox'] { width: auto; min-height: 0; margin-right: .4rem; }
+input:not([type='checkbox']) { width: 100%; min-height: 44px; padding: 0 .75rem; border: 1px solid var(--soft); border-radius: 4px; background: var(--card); color: var(--ink); font: 14px var(--mono); }
 button { padding: .55rem .9rem; border: 1px solid var(--soft); border-radius: 4px; background: var(--card); color: var(--ink); font: 600 13px var(--mono); cursor: pointer; }
 ol, ul { list-style: none; padding: 0; }
 li { display: flex; gap: .75rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line); }
@@ -34,8 +35,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #location-note:empty { display: none; }
 #stop h2 { margin: .9rem 0 .25rem; font-size: 1.35rem; }
 #stop ol { margin: .25rem 0; }
-#choices li, #close-by li { padding: 0; border: 0; }
-#choices button, #close-by button { width: 100%; padding: .6rem 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; font-weight: 400; }
+#results li, #choices li, #close-by li { padding: 0; border: 0; }
+#results button, #choices button, #close-by button { width: 100%; padding: .6rem 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; font-weight: 400; }
+#matches:not(:empty) { margin-top: .6rem; }
+#results { margin: .25rem 0; }
+#results button { display: grid; }
 #close-by h2 { margin: 1rem 0 0; font: 400 12px var(--mono); color: var(--muted); }
 #close-by ul { margin: .25rem 0; }
 .details { font-size: 12px; color: var(--muted); margin: 0; }

@@ -1,11 +1,27 @@
 <script setup>
-// The search box and "Near me". The location stays in the browser.
+// The search box, the stops it finds, and "Near me". What is typed and the location stay in the browser.
 import { computed, ref } from 'vue';
+import { shortList, towards } from '../lib/format.js';
+import { findStops, indexStops } from '../lib/search.js';
 
-const props = defineProps({ stops: { type: Object, required: true } });
+const SHOWN = 8;
+
+const props = defineProps({
+  stops: { type: Object, required: true },
+  describe: { type: Function, required: true },
+});
 const emit = defineEmits(['choose', 'located', 'typing']);
 
-const options = computed(() => Object.entries(props.stops).map(([id, [name]]) => `${name} (${id})`));
+const index = computed(() => indexStops(props.stops, props.describe));
+const query = ref('');
+const shown = ref(SHOWN);
+const matches = computed(() => findStops(index.value, query.value));
+const count = computed(() => {
+  if (!query.value.trim()) return '';
+  const { length } = matches.value;
+  if (!length) return 'No stop matches. Try a street name, a stop number or a line.';
+  return length === 1 ? '1 stop' : `${length} stops`;
+});
 const note = ref('');
 const touch = matchMedia('(pointer: coarse)');
 let asked = 0; // which location request is still wanted
@@ -17,14 +33,34 @@ function cancel() {
 }
 defineExpose({ cancel });
 
+// Not v-model, which waits for a phone keyboard to finish each word.
 function onInput(event) {
-  const value = event.target.value.trim();
-  const id = Object.hasOwn(props.stops, value) ? value : value.match(/\((\d+)\)$/)?.[1];
-  if (id && Object.hasOwn(props.stops, id)) {
-    event.target.blur(); // closes the keyboard and brings the map back
-    emit('choose', id);
-  }
+  cancel(); // a location still on its way would list stops beside the results
+  query.value = event.target.value;
+  shown.value = SHOWN;
 }
+
+/** A stop is chosen only here: by a tap on it, or by Enter for the first one. Never while typing. */
+function choose(id) {
+  document.activeElement?.blur(); // closes the keyboard and brings the map back
+  query.value = '';
+  emit('choose', id);
+}
+
+function onEnter() {
+  if (matches.value.length) choose(matches.value[0].id);
+}
+
+/** The map may come back once focus has left the box and the results. */
+function onFocusOut(event) {
+  if (!event.currentTarget.contains(event.relatedTarget)) emit('typing', false);
+}
+
+const details = ({ id, lines, towards: ends }) => [
+  lines.length ? `${lines.length === 1 ? 'line' : 'lines'} ${shortList(lines)}` : '',
+  towards(ends),
+  `stop ${id}`,
+].filter(Boolean).join(' · ');
 
 function locate() {
   if (!window.isSecureContext || !navigator.geolocation) {
@@ -32,8 +68,10 @@ function locate() {
     return;
   }
   note.value = 'Finding your location…';
+  query.value = '';
   asked += 1;
   const mine = asked;
+  document.activeElement?.blur(); // closes the keyboard, so the map returns with the answer
   navigator.geolocation.getCurrentPosition(({ coords }) => {
     if (mine !== asked) return;
     note.value = coords.accuracy > 100 ? 'Your location is only approximate.' : '';
@@ -48,15 +86,29 @@ function locate() {
 </script>
 
 <template>
-  <div class="find">
-    <input
-      id="search" list="stops" autocomplete="off" aria-label="Stop name or number" placeholder="Stop name or number"
-      @input="onInput" @focus="touch.matches && emit('typing', true)" @blur="emit('typing', false)"
-    >
-    <button id="nearby" type="button" @click="locate">Near me</button>
+  <div @focusout="onFocusOut">
+    <form class="find" role="search" @submit.prevent="onEnter">
+      <input
+        id="search" type="search" :value="query" autocomplete="off" enterkeyhint="search"
+        aria-label="Stop name, number or line" placeholder="Stop, number or line"
+        @input="onInput" @focus="touch.matches && emit('typing', true)"
+      >
+      <button id="nearby" type="button" @mousedown.prevent @click="locate">Near me</button>
+    </form>
+    <!-- The box keeps the focus while the results are tapped, so the keyboard stays and the map does
+         not return and move them first. Not every browser gives a tapped button the focus itself. -->
+    <div @mousedown.prevent>
+      <p id="matches" role="status" class="details">{{ count }}</p>
+      <ul v-if="matches.length" id="results">
+        <li v-for="stop in matches.slice(0, shown)" :key="stop.id">
+          <button type="button" @click="choose(stop.id)">
+            <span>{{ stop.name }}</span>
+            <span class="details">{{ details(stop) }}</span>
+          </button>
+        </li>
+      </ul>
+      <button v-if="matches.length > shown" id="more-stops" type="button" @click="shown += SHOWN">Show more</button>
+    </div>
   </div>
-  <datalist id="stops">
-    <option v-for="option in options" :key="option" :value="option" />
-  </datalist>
   <p id="location-note" role="status">{{ note }}</p>
 </template>

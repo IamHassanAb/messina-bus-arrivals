@@ -27,7 +27,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 017 | No separate cache service; the API caches in-process | Deferred (022) | One instance, so an in-process cache is enough; drops Key Value |
 | 018 | Open source, best effort; code under a permissive licence | Accepted; MIT chosen 2026-12-27 | Owner has no operations resources |
 | 019 | Configuration and kill switches only by environment variables | Changed (022): the kill switch is `config.json` | Removes the config and health tables |
-| 020 | Stop display name is the feed's `stop_desc`; no registry enrichment | Accepted | `stop_desc` is present on all 1,490 stops and readable; avoids a data source with an unclear licence |
+| 020 | Stop display name is the feed's `stop_desc`, with its bad expansions ("Mestat. SSina") undone; no registry enrichment | Accepted | `stop_desc` is present on all 1,490 stops and readable; avoids a data source with an unclear licence |
 | 021 | Keep Render awake with a free uptime monitor; no own domain or CDN | Moot (022) | One tool does keep-awake and downtime alerts; avoids cost and DNS work |
 | 022 | Static-first: GitHub Pages plus a daily build, with the browser computing arrivals and calling BusOne directly | **Accepted** 2026-12-27 | BusOne allows browser calls (CORS tested); removes every service we would have to keep running. See [PROPOSAL-static-first](PROPOSAL-static-first.md) |
 | 023 | No app builders; the app is built in this repository with Claude Code | Accepted | Keeps the code and hosting free of a vendor; see [OPTIONS](OPTIONS.md) |
@@ -43,6 +43,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 033 | The site's address is `bus.hassanab.com`, and publishing doesn't wait for ATM's next timetable | Accepted 2026-12-27 | A name of its own, and the site can be tried on real phones now; the page already says when the timetable has ended |
 | 034 | Bus positions are also fetched when BusOne's WebSocket says there are new ones. The 30 s check stays underneath, and live times use only that. Narrows 006; changes how often 026 asks | Accepted 2026-12-28 | New positions come every few seconds, so a marker could be half a minute behind for no reason. Server-Sent Events would suit, but BusOne offers none |
 | 035 | The same header on every page, holding only the name, the four pages and the light/dark switch; a grouped footer, and a short one on the map screen; the build ships the third-party licences | Accepted 2026-12-28 | Page buttons beside the navigation and a footer of equal lines looked disorganised; MapLibre's licence text was missing from the built site |
+| 036 | Stops are found in the page's own list, under the search box. A stop is chosen by a tap or Enter, never while typing. | The browser's `datalist`: it chose stop 1 as soon as "103" was begun, looks different in every browser and does not ignore accents. A ready-made autocomplete: about 19 KB for a page kept under 40. |
 
 ## How each decision shapes the architecture
 
