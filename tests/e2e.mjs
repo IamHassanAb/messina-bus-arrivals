@@ -76,6 +76,7 @@ function stubNetwork(data, { busoneDown, liveOff, location, timetableDown }) {
     const url = String(input.url ?? input);
     if (url.includes('proxy.busone.app')) {
       window.busoneCalls.push(url);
+      window.busoneName = init?.headers?.['X-BusOne-Client'];
       if (busoneDown) return reply({}, 503);
       return reply(url.includes('vehicle-positions') ? data.vehicles : data.updates);
     }
@@ -506,8 +507,11 @@ describe('stop page', () => {
     await statusIs('Live from BusOne');
     await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
     assert.deepEqual([...asked], [new URL(base).host]); // BusOne and the map tiles are stubbed below
-    const hosts = await js(`[...new Set(window.busoneCalls.map((url) => new URL(url).host + new URL(url).search))]`);
-    assert.deepEqual(hosts, ['proxy.busone.app']); // and no stop in the address
+    // The whole city's two feeds, so no address can carry the stop, and the page is named without it.
+    const feeds = ['https://proxy.busone.app/messina/trip-updates.json', 'https://proxy.busone.app/messina/vehicle-positions.json'];
+    const called = await js('[...new Set(window.busoneCalls)]');
+    assert.ok(called.length && called.every((url) => feeds.includes(url)), called.join(' '));
+    assert.equal(await js('window.busoneName'), `messina-bus-arrivals (${base}app/)`);
     assert.equal(await js('document.cookie'), '');
     assert.deepEqual(await js('Object.keys(localStorage)'), []);
   });
