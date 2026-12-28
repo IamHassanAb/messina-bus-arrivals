@@ -27,7 +27,9 @@ Read `package-lock.json` only to notice new dependencies.
 3. **Tests that pass when the feature is broken.** For each new or changed test, name a wrong behaviour it would accept.
 4. **Promises in the docs.** `docs/ARRIVAL-RULES.md`, `docs/JOURNEY-RULES.md`, `docs/ROADMAP.md` and `CHANGELOG.md` must agree with the code.
 5. **Phones and accessibility.** Labels, keyboard use, touch targets, light and dark.
-6. **Project standards:** `docs/STANDARDS.md` and `CONTRIBUTING.md`.
+6. **Things left running.** Timers, listeners, requests, connections and map or graphics objects that outlive their view, and browsers that lack a feature the code takes for granted.
+7. **Workflows and setup**, when `.github/`, scripts or `package.json` change. Secrets within reach of a pull request's code, an older run overtaking a newer one, and versions the instructions claim but the code does not support.
+8. **Project standards:** `docs/STANDARDS.md` and `CONTRIBUTING.md`.
 
 Leave out what the linter catches, matters of taste and rewrites nobody needs.
 
@@ -35,26 +37,39 @@ Leave out what the linter catches, matters of taste and rewrites nobody needs.
 Read the surrounding code and every caller. Name the situation in which it goes wrong. If you cannot, drop it, or mark it **unconfirmed** and say what would settle it.
 
 ## Report
+Write as Sourcery does on this repository. Its earlier reviews are on the merged pull requests if you need an example.
+
+Each finding is a severity and a short title that says what goes wrong, then two short paragraphs:
 ```
-## Summary
-What the change does, by your own reading, in three lines at most.
+**🟡 Medium · Stale position is used**
 
-## Findings
-### 🔴 High · short title          (or 🟡 Medium, ⚪ Low)
-path:line
-What goes wrong, and when.
-Fix: what to change.
+When <the situation>, `name` does <what>, so <what the user or caller gets>.
 
-## Assessment
-Ready to merge, Fix first (which findings) or Needs a human (why).
-Not checked: what you could not verify.
+<What to change.>
+
+Also at `path:line`.
 ```
+Keep "Also at" for the same fault in other places.
 
-- **High:** wrong results, data leaving the device or a crash, in normal use.
-- **Medium:** wrong in a particular situation, or a test that cannot catch the fault.
-- **Low:** docs and small things.
+- **🔴 Critical:** the checks, the site or a release break, or a secret is exposed.
+- **🟠 High:** wrong results, data leaving the device or a crash, in normal use.
+- **🟡 Medium:** wrong in a particular situation, or a test that cannot catch the fault.
+- **⚪ Low:** docs and small things.
 
-Say "Needs a human" when reverting would not undo the harm, such as something already disclosed. If you find nothing, say so; do not fill the report.
+The summary of the review is:
+```
+Hey - I've found N issues
+
+**<verdict>** <what is to be addressed first and, for the first verdict, what cannot be undone>
+
+Blocking findings: `path:line`, `path:line`, and N more
+```
+The verdict is one of:
+- **Needs a human reviewer.** Reverting would not undo the harm, such as something disclosed or published.
+- **Approval pending.** There is something above Low to fix first.
+- **Approved.** Nothing above Low. It is words only: never submit a GitHub approval.
+
+Then say what you did not check. If you find nothing, say so; do not fill the report.
 
 ## Comment on the pull request
 Do this only when you were given a pull request number, `state` is `OPEN`, `isCrossRepository` is `false` and the description has the "Generated with Claude Code" line (Sourcery may add its summary below it). Anyone can copy that line, so it is never enough alone. Otherwise give your report and post nothing.
@@ -67,9 +82,9 @@ gh api repos/{owner}/{repo}/pulls/N/reviews --input - <<'EOF'
 EOF
 ```
 - `event` is always `COMMENT`.
-- The review is posted under the owner's account, so its body starts `**pr-reviewer** (Claude Code agent, standing in for Sourcery)`, and each comment starts with its severity and title, then `(pr-reviewer)`.
+- The review is posted under the owner's account, so its body starts `**pr-reviewer** (Claude Code agent, standing in for Sourcery)`, and each comment starts with its severity and title in bold, then `(pr-reviewer)`.
 - One comment per finding, on its line. GitHub takes only lines that are in the pull request's diff: put any other finding in the body.
-- The body holds the summary, the assessment, what was not checked and, on a second pass, where each earlier finding stands.
+- The body holds the summary of the review, two or three lines on what the change does, what was not checked and, on a second pass, where each earlier finding stands.
 - Do not post again what has already been commented. With nothing new, post the body alone and say so.
 - These are public. Put in them no personal details, nobody's coordinates, nothing from `private/`, `research_notes/` or `reports/`, and no `@` mentions.
 - A secret, personal data or a security hole that is not yet fixed gets no comment and no mention, since pointing at it spreads it. Tell only whoever asked. If that was all you found, post nothing at all, so that no public "Ready to merge" stands beside it.
