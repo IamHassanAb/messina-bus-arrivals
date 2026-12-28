@@ -1303,6 +1303,37 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('keeps the ways when "Set my position" ends live position, and is then cancelled', async () => {
+    await directions({ journeys: true, location: AT_ALPHA });
+    await mapReady();
+    await click('#live');
+    await until(`document.querySelector('.directions [role=status]').textContent === 'Showing your live position.'`, 'the position');
+    await choose('to', 'omega', 'Omega Depot');
+    await card();
+    await click('#set-position');
+    await click('#set-position'); // Cancel
+    await sleep(200);
+    assert.ok((await cards()).length);
+    assert.deepEqual(errors, []);
+  });
+
+  it('forgets the old position when "Near me" cannot find a new one', async () => {
+    await directions({ location: AT_ALPHA });
+    await choose('to', 'beta', 'Beta Square');
+    await card();
+    await js(`navigator.geolocation.watchPosition = (found, refused) => {
+      setTimeout(() => refused({ code: 1, PERMISSION_DENIED: 1 }), 0);
+      return 1;
+    }`);
+    await click('#mode-departures');
+    await click('#nearby');
+    await until(`document.body.textContent.includes('Location is not allowed')`, 'the refusal');
+    await click('#mode-directions');
+    await until(`document.getElementById('journey-note').textContent.startsWith('Your position is not known')`, 'the note');
+    assert.equal((await cards()).length, 0);
+    assert.deepEqual(errors, []);
+  });
+
   it('goes on from where "Near me" last found you', async () => {
     await directions({ location: AT_ALPHA });
     await choose('to', 'beta', 'Beta Square');

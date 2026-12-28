@@ -216,7 +216,7 @@ function togglePlacing() {
   picking.value = null;
   if (!placing.value) return;
   search.value?.cancel(); // a location still on its way would take the spot back
-  liveOff();
+  stopFollowing();
 }
 
 function showFix(view, stale = false) {

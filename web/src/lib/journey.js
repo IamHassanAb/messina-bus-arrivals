@@ -49,7 +49,7 @@ export function withLive(journey, index, now, epoch) {
   return {
     ...journey,
     legs,
-    leave: Math.min(buses[0].depart, buses[0].on.secs) - walkFirst,
+    leave: Math.min(depart, buses[0].on.secs, boarding?.expected ?? depart) - walkFirst,
     arrive: buses.at(-1).off.secs + walkLast,
     trouble,
   };
