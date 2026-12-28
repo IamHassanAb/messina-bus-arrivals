@@ -46,6 +46,15 @@ assert.deepEqual(phone.results, [62]);
 phone = device();
 phone.found(12);
 assert.deepEqual(phone.results, [12]);
+assert.equal(phone.watching, false);
+
+// A kept reading that has since grown old gives way to a newer one, even a rougher one.
+phone = device();
+phone.found(100, 29);
+wait(2);
+phone.found(200);
+wait(1);
+assert.deepEqual(phone.results, [200]);
 
 // A laptop, as measured: 200 km wide at first, usable seconds later.
 phone = device();

@@ -1,6 +1,6 @@
 <script setup>
 // The search box, the stops it finds, and "Near me". What is typed and the location stay in the browser.
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import { rounded, shortList, towards } from '../lib/format.js';
 import { findPosition, USABLE_METRES } from '../lib/locate.js';
 import { findStops, indexStops } from '../lib/search.js';
@@ -11,7 +11,7 @@ const props = defineProps({
   stops: { type: Object, required: true },
   describe: { type: Function, required: true },
 });
-const emit = defineEmits(['choose', 'located', 'typing']);
+const emit = defineEmits(['choose', 'locating', 'located', 'typing']);
 
 const index = computed(() => indexStops(props.stops, props.describe));
 const query = ref('');
@@ -33,6 +33,7 @@ function cancel() {
   note.value = '';
 }
 defineExpose({ cancel });
+onUnmounted(() => giveUp?.());
 
 // Not v-model, which waits for a phone keyboard to finish each word.
 function onInput(event) {
@@ -72,6 +73,7 @@ function locate() {
   note.value = 'Finding your location…';
   query.value = '';
   document.activeElement?.blur(); // closes the keyboard, so the map returns with the answer
+  emit('locating'); // what an earlier answer showed is no longer true
   giveUp = findPosition(navigator.geolocation, answered);
 }
 
