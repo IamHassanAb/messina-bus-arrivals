@@ -7,6 +7,13 @@ export function clock(secs) {
     .map((n) => String(n).padStart(2, '0')).join(':');
 }
 
+/** A length of time in words: "33 min", "1 h 5 min". Never "0 min". */
+export function duration(secs) {
+  const minutes = Math.max(1, Math.round(secs / 60));
+  if (minutes < 60) return `${minutes} min`;
+  return minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes / 60} h`;
+}
+
 /** A wide uncertainty means a modelled time, which is marked as approximate. */
 export const isEstimate = ({ live, uncertainty }) => live && uncertainty > 60;
 
@@ -24,6 +31,16 @@ export function rounded(distance) {
 }
 
 export const shortList = (items) => items.slice(0, 6).join(', ') + (items.length > 6 ? ` +${items.length - 6}` : '');
+
+const named = (lines) => (lines.length ? `${lines.length === 1 ? 'line' : 'lines'} ${shortList(lines)}` : '');
+
+/** What tells one stop from another in a list of them: its lines, where they go, its number. */
+export const stopDetails = ({ id, lines, ending, towards: ends }) => [
+  named(lines),
+  ending.length ? `last stop of ${named(ending)}` : '',
+  lines.length || !ending.length ? towards(ends) : '', // "End of the line" would say it twice
+  `stop ${id}`,
+].filter(Boolean).join(' · ');
 
 /** Where the buses from a stop go, from the list of places they head to. */
 export function towards(all) {

@@ -1,0 +1,21 @@
+[
+  {"id": "duomo", "name": "Duomo (cathedral)", "lat": 38.19223, "lon": 15.55529, "also": "cattedrale piazza"},
+  {"id": "stazione-centrale", "name": "Stazione Centrale (trains)", "lat": 38.18526, "lon": 15.56091, "also": "station treni fs"},
+  {"id": "aliscafi", "name": "Aliscafi (hydrofoils)", "lat": 38.18807, "lon": 15.55979, "also": "porto port ferry"},
+  {"id": "municipio", "name": "Municipio (town hall)", "lat": 38.19397, "lon": 15.5557, "also": "comune palazzo zanca"},
+  {"id": "tribunale", "name": "Tribunale (courthouse)", "lat": 38.18838, "lon": 15.55232, "also": "court"},
+  {"id": "piazza-cairoli", "name": "Piazza Cairoli", "lat": 38.18595, "lon": 15.5559, "also": "shopping centro"},
+  {"id": "unime-centre", "name": "University: Rectorate, Piazza Pugliatti", "lat": 38.18875, "lon": 15.55312, "also": "universita unime rettorato"},
+  {"id": "unime-annunziata", "name": "University: Cittadella, Annunziata", "lat": 38.22964, "lon": 15.5511, "also": "universita unime sport campus"},
+  {"id": "unime-papardo", "name": "University: Papardo campus", "lat": 38.25854, "lon": 15.59782, "also": "universita unime ingegneria engineering"},
+  {"id": "policlinico", "name": "Policlinico (university hospital)", "lat": 38.1657, "lon": 15.5379, "also": "ospedale martino gazzi"},
+  {"id": "ospedale-papardo", "name": "Ospedale Papardo (hospital)", "lat": 38.26401, "lon": 15.597, "also": "azienda ospedaliera"},
+  {"id": "ospedale-piemonte", "name": "Ospedale Piemonte (hospital)", "lat": 38.18169, "lon": 15.54423, "also": "azienda ospedaliera"},
+  {"id": "museo", "name": "Museo Regionale (museum)", "lat": 38.217, "lon": 15.5643, "also": "muma"},
+  {"id": "montalto", "name": "Santuario di Montalto", "lat": 38.19355, "lon": 15.55087, "also": "sanctuary chiesa"},
+  {"id": "cristo-re", "name": "Cristo Re (war memorial)", "lat": 38.19636, "lon": 15.55176, "also": "sacrario"},
+  {"id": "stadio", "name": "Stadio Franco Scoglio", "lat": 38.16166, "lon": 15.52051, "also": "stadium san filippo"},
+  {"id": "tremestieri", "name": "Tremestieri shopping centre", "lat": 38.13686, "lon": 15.52174, "also": "centro commerciale mall"},
+  {"id": "lago-ganzirri", "name": "Lago di Ganzirri (lake)", "lat": 38.26077, "lon": 15.61619, "also": ""},
+  {"id": "torre-faro", "name": "Torre Faro (the pylon and beaches)", "lat": 38.26589, "lon": 15.65096, "also": "pilone capo peloro spiaggia"}
+]

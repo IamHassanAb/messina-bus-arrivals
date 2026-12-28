@@ -14,6 +14,7 @@ const LIMITS = {
   // Of which Vue is about 25. Raised from 40 for the stop list, "Near me" and live position (decision 040).
   'the arrivals page, before the map': 45,
   'the map, loaded afterwards': 310,
+  'the directions, loaded when first opened': 12, // the route finder and its screen
 };
 
 /** The files an HTML page asks for straight away, the page itself included. */
@@ -37,6 +38,12 @@ function drawing(page, name) {
   return [...files];
 }
 
+/** The same, with its styles: the drawings have none. */
+function screen(page, name) {
+  const styles = readdirSync(new URL('assets/', dist)).filter((file) => file.startsWith(`${name}-`) && file.endsWith('.css'));
+  return [...drawing(page, name), ...styles.map((file) => `assets/${file}`)];
+}
+
 const sizes = {
   'the home page': total(firstLoad('index.html')),
   'the drawing on Home, loaded afterwards': total(drawing('index.html', 'homeScene')),
@@ -45,6 +52,7 @@ const sizes = {
   'the arrivals page, before the map': total(firstLoad('app/index.html')),
   'the map, loaded afterwards': total(readdirSync(new URL('assets/', dist))
     .filter((name) => name.startsWith('stopMap-')).map((name) => `assets/${name}`)),
+  'the directions, loaded when first opened': total(screen('app/index.html', 'DirectionsPanel')),
 };
 
 let over = false;

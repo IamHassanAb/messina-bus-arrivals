@@ -1,6 +1,6 @@
 # Journey rules
 
-How the route finder (`web/src/lib/router.js`) gets from one point to another. No screen uses it yet. It follows the timetable as [ARRIVAL-RULES](ARRIVAL-RULES.md) reads it: the same calendar, and times past midnight.
+How the route finder (`web/src/lib/router.js`) gets from one point to another, and what the Directions view shows of it. It follows the timetable as [ARRIVAL-RULES](ARRIVAL-RULES.md) reads it: the same calendar, and times past midnight.
 
 ## Search
 1. The question is a start, an end, and a date and time in Rome. The answer leaves at or after that time.
@@ -17,8 +17,17 @@ How the route finder (`web/src/lib/router.js`) gets from one point to another. N
 ## Answer
 - At most one journey for each number of buses, soonest arrival first. More changes are offered only when they arrive sooner.
 - A journey arriving more than an hour after the soonest is left out.
-- Times are scheduled ones. Live delays are not applied yet.
+- The finder chooses by the timetable. A bus the live feed reports as cancelled is not taken.
 - The answer says how much timetable there is for the date: `full`, `partial` (past the weekly timetable, with trips added one by one) or `none`. With `none`, say there is no timetable, never that there is no route.
+
+## On screen
+- The start is the user's position unless another is chosen. A position rougher than 250 m is not used; the page asks where they start.
+- The destination is one of the places in `web/src/data/landmarks.json`, a stop, or a point tapped on the map. Neither end goes into the address or leaves the browser.
+- Live times are shown where BusOne has them, and every other time is marked scheduled.
+- The time to leave is never later than the timetable's, as a late bus may make up time. It is earlier if the bus is early.
+- When live times leave under 60 seconds for a change, the page says it may be missed.
+- With no timetable for the date, the page says so, never that there is no route.
+- A bus that left its stop before the question is not offered, even if it is running late.
 
 ## Taken for granted
 The data file keeps one time for each stop, and the finder lets a passenger off anywhere. That matches the timetable as long as:
@@ -30,5 +39,5 @@ The data file keeps one time for each stop, and the finder lets a passenger off 
 The daily source check (`scripts/check_sources.py`) reports a timetable that breaks one of these.
 
 ## Not covered
-- Addresses: a start or end is a point, such as a stop or a place tapped on the map.
+- Addresses: typed text is matched against stops and the listed places only, so nothing is sent to an address search.
 - Trains, the tram, coaches and ferries.

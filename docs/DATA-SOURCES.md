@@ -6,6 +6,7 @@ Status: draft v0.2 · 2026-12-26 · Evidence snapshots are in [background/](back
 |---|---|---|
 | ATM static timetable (GTFS), republished by BusOne at `proxy.busone.app/messina/gtfs.zip` | Stops, routes, trips, times, calendars | Yes |
 | BusOne GTFS-Realtime (`trip-updates`, `vehicle-positions`) | Live delays, cancellations, vehicle positions | Yes, as an optional overlay |
+| OpenStreetMap, looked up once with its Nominatim search (28 Dec 2026) | Coordinates of the well-known places offered as destinations (`web/src/data/landmarks.json`); © OpenStreetMap contributors, ODbL | Yes |
 | ATM Smart Pole pages (`smartpoles2.php`) | Private cross-check of the two above | **No** |
 | Stop registry from 2021 (`datiStops.json`) | Validation only | **No**; the feed's `stop_desc` is used for names |
 

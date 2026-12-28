@@ -51,6 +51,8 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 041 | The data file names each trip's last stop, with the time and place in the trip, beside the trip itself (data format 2). `departures` still lists only where one can board. | Listing the last stop among the departures: every reader would have to take it out again. |
 | 042 | Journeys are found in the browser by the project's own route finder (RAPTOR), on the data file already loaded: no position leaves the device. | A hosted planner (Transitous): it would receive where the user is and wants to go, and had no ATM buses after 31 December. An existing library: GPL-3.0, or a second data file for every date. |
 | 043 | A stop up to 500 m away is walked to; one up to 1 km only when that arrives at least 10 minutes sooner. | 500 m alone: from Torre Faro at 22:00 it offered the next morning. 1 km alone: a quarter of an hour on foot to save a minute. |
+| 044 | Directions are a second view of the arrivals page, loaded when first opened. The start and destination are not put in the address. | A page of its own: the map, live data and position would load again. Shareable links: they would tell the host where the user is going. |
+| 045 | Well-known places are a short list in the app, one record each with a fixed id, with coordinates from OpenStreetMap. They move to the database with the backend (0.6.0). | An address search: it sends what is typed to another company. Stop names alone: none says "Duomo" or "Ospedale". |
 
 ## How each decision shapes the architecture
 

@@ -22,7 +22,7 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 | `index.html`, `contact/`, `privacy/` | Home, Contact and Privacy; old `/?stop=` links go on to the app |
 | `src/scene/` | The three.js drawings on Home, Contact and Privacy, fetched after the words. The Privacy one may show only what the app really does |
 | `src/views/AppView.vue` | Connects the parts |
-| `src/components/` | Header, search, nearby list, live status, departures, map, footer |
+| `src/components/` | Header, search, nearby list, live status, departures, directions, map, footer |
 | `src/composables/` | Loading the timetable; the clock that refreshes the page |
 | `src/styles/tokens.css`, `base.css` | Colours, fonts and layout |
 | `src/lib/board.js`, `format.js` | What a stop's board says |
@@ -34,6 +34,9 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 | `src/lib/search.js` | Finds stops by name, number or line |
 | `src/lib/locate.js` | Waits for a position worth using, for "Near me" |
 | `src/lib/track.js` | Follows the position while live position is on |
+| `src/lib/router.js` | Finds journeys from one point to another |
+| `src/lib/journey.js` | Lays live times over a journey |
+| `src/data/landmarks.json` | The well-known places offered as destinations |
 | `src/map/stopMap.js` | The map |
 | `public/data/snapshot.json` | The timetable; built, not committed |
 | `public/data/config.json` | Switches live data on or off |
@@ -44,7 +47,9 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 - **A line number moving on the map** is a bus that still has to pass the chosen stop. When you pick a stop, the map zooms to fit the one due there first; if none of them has a time, the one with fewest stops to go. "Show on map" fits them all. Its position is usually one or two minutes old; tap it for the age and how many stops come first. Buses that don't report which stop they are heading to are left out, so there may be more than you see.
 - **Both sides of a road** are listed together when the two stops are within 30 m and each is the other's nearest.
 
-Exact rules: [ARRIVAL-RULES](../docs/ARRIVAL-RULES.md). Data format: [DATA-CONTRACT](../docs/DATA-CONTRACT.md).
+- **Directions** shows up to three ways from here, or a chosen start, to a destination.
+
+Exact rules: [ARRIVAL-RULES](../docs/ARRIVAL-RULES.md), [JOURNEY-RULES](../docs/JOURNEY-RULES.md). Data format: [DATA-CONTRACT](../docs/DATA-CONTRACT.md).
 
 ## When something fails
 | Problem | What happens |

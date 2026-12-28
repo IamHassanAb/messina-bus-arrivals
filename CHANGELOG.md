@@ -13,7 +13,7 @@ Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 - "Set my position" on the map: tap where you are and the stops are listed from there, whatever your device thinks.
 - Searching by line now also finds the stop where the line ends, and says in the list that it ends there.
 - Live position: a button on the map shows you moving, keeps the map on you until you move it, and stops while the page is out of sight. It is off until you switch it on.
-- A route finder for journeys between two places is in the code ([rules](docs/JOURNEY-RULES.md)). No screen uses it yet.
+- Directions: pick where to go from well-known places, stops or a tap on the map, and see up to three ways there, with the walks, the lines, where to change and live times ([rules](docs/JOURNEY-RULES.md)).
 
 ## 0.2.0 (2026-12-28)
 - The site is online, on Cloudflare Pages.

@@ -26,11 +26,11 @@ const { drawn, moving } = useDrawing();
     <div class="tiles">
       <section class="tile">
         <h2>Your location</h2>
-        <p>Used in your browser to find the stops near you. The app does not send it. The map then centres on you, so the map images it loads show roughly where you are. If you switch on live position, it is followed only while the page is in sight and is not kept; the map images loaded on the way show roughly your path.</p>
+        <p>Used in your browser to find the stops near you and to work out directions, along with any start and destination you pick. The app does not send them. The map then centres on you, so the map images it loads show roughly where you are. If you switch on live position, it is followed only while the page is in sight and is not kept; the map images loaded on the way show roughly your path.</p>
       </section>
       <section class="tile">
         <h2>Live times</h2>
-        <p>The app asks BusOne for the whole city's live data every 30 seconds while a stop is on screen, naming this project and the page's address. While the map shows, it also keeps a connection to BusOne open, to hear when there are new bus positions, and fetches them then. BusOne is not told which stop you picked.</p>
+        <p>The app asks BusOne for the whole city's live data every 30 seconds while a stop or directions are on screen, naming this project and the page's address. While the map shows, it also keeps a connection to BusOne open, to hear when there are new bus positions, and fetches them then. BusOne is not told which stop or destination you picked.</p>
       </section>
       <section class="tile">
         <h2>The map</h2>
