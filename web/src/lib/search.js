@@ -16,12 +16,12 @@ function codes(line) {
 export function indexStops(stops, describe) {
   return Object.entries(stops)
     .map(([id, [name]]) => {
-      const { lines, towards } = describe(id);
+      const { lines, towards, ending = [] } = describe(id);
       return {
-        id, name, lines, towards,
+        id, name, lines, towards, ending,
         // "D'Alcontres" is found by "alcontres" and by "dalcontres".
         words: [...split(name), ...split(name.replace(/['’]/g, ''))],
-        calls: lines.flatMap(codes),
+        calls: [...lines, ...ending].flatMap(codes), // a line that ends here calls here too
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }) || Number(a.id) - Number(b.id));

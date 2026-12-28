@@ -11,6 +11,7 @@ Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 - Garbled stop names read correctly again: "Mestat. SSina" is now "Messina".
 - "Near me" no longer takes a phone's first answer, which could be hours old and kilometres out. It waits a few seconds for a good one, says how close it is, and lists no stops when it only knows roughly where you are.
 - "Set my position" on the map: tap where you are and the stops are listed from there, whatever your device thinks.
+- Searching by line now also finds the stop where the line ends, and says in the list that it ends there.
 - Live position: a button on the map shows you moving, keeps the map on you until you move it, and stops while the page is out of sight. It is off until you switch it on.
 
 ## 0.2.0 (2026-12-28)

@@ -13,7 +13,8 @@ const stops = {
   7: ['Largo Piazza', 38.19, 15.55],
 };
 const lines = { 5: ['27', '8'], 6: ['27-35'], 103: ['1 BIS'] };
-const index = indexStops(stops, (id) => ({ lines: lines[id] ?? [], towards: [] }));
+const ending = { 7: ['42'] }; // a line that only finishes there is still found by
+const index = indexStops(stops, (id) => ({ lines: lines[id] ?? [], towards: [], ending: ending[id] }));
 const found = (query) => findStops(index, query).map((stop) => stop.id);
 
 // A number: that stop first, then stops whose number starts with it.
@@ -23,6 +24,7 @@ assert.deepEqual(found('1'), ['1', '10', '103', '1030', '6']);
 // A line comes before the stops whose number merely starts the same way.
 assert.deepEqual(found('27'), ['27', '5', '6']);
 assert.deepEqual(found('8'), ['5']);
+assert.deepEqual(found('42'), ['7']);
 assert.deepEqual(found('1bis'), ['103']);
 // Line names as they are written, with a space or a dash.
 for (const line of ['1 bis', '1 BIS viale']) assert.deepEqual(found(line), ['103'], line);

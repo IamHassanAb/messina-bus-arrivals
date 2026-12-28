@@ -128,9 +128,14 @@ def build_snapshot(zip_bytes: bytes, status: dict | None = None,
         last_sequence[r["trip_id"]] = max(sequence, last_sequence.get(r["trip_id"], -1))
 
     departures: dict[str, list] = {}
+    # Nobody boards at a trip's last stop, so it is no departure; a journey still ends there.
     for r in stop_times:
         sequence = int(r["stop_sequence"])
-        if r.get("pickup_type") == "1" or sequence == last_sequence[r["trip_id"]]:
+        if sequence == last_sequence[r["trip_id"]]:
+            arrival = seconds(r["arrival_time"] or r["departure_time"])
+            trips[r["trip_id"]] += [r["stop_id"], arrival, sequence]
+            continue
+        if r.get("pickup_type") == "1":
             continue
         departure = seconds(r["departure_time"] or r["arrival_time"])
         arrival = seconds(r["arrival_time"] or r["departure_time"])
@@ -146,7 +151,7 @@ def build_snapshot(zip_bytes: bytes, status: dict | None = None,
         "provisional" in r.get("feed_version", "") for r in feed_info)
 
     return {
-        "format": 1,
+        "format": 2,
         "meta": {
             "built_at": built_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "source_sha256": hashlib.sha256(zip_bytes).hexdigest(),

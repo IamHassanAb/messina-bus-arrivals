@@ -55,7 +55,10 @@ export function nearestPlaces(places, lat, lon, count = 5) {
 const mostCommon = (counts) => [...counts].sort((a, b) => b[1] - a[1]).map(([key]) => key);
 const count = (map, key) => map.set(key, (map.get(key) ?? 0) + 1);
 
-/** For each stop: where its buses go, which lines call, and the usual next stop. */
+/**
+ * For each stop: where its buses go, which lines leave from it, which only finish there, and the
+ * usual next stop.
+ */
 export function describeStops(snapshot) {
   const headsigns = new Map();
   const lines = new Map();
@@ -71,7 +74,15 @@ export function describeStops(snapshot) {
       calls.get(trip).push([sequence, stop]);
     }
   }
-  // The last stop of a trip is not in `departures`, so it is never a "next stop" here.
+  // A trip's last stop is not among the departures; the trip itself says where it ends.
+  const ending = new Map();
+  for (const [trip, [route, , , last, , sequence]] of Object.entries(snapshot.trips)) {
+    if (last === undefined) continue;
+    calls.get(trip)?.push([sequence, last]);
+    if (!ending.has(last)) ending.set(last, new Set());
+    ending.get(last).add(snapshot.routes[route][0]);
+  }
+  const inOrder = (names) => [...names].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
   const following = new Map();
   for (const trip of calls.values()) {
     trip.sort((a, b) => a[0] - b[0]);
@@ -82,7 +93,8 @@ export function describeStops(snapshot) {
   }
   return (stop) => ({
     towards: mostCommon(headsigns.get(stop) ?? new Map()),
-    lines: [...(lines.get(stop) ?? [])].sort((a, b) => a.localeCompare(b, 'it', { numeric: true })),
+    lines: inOrder(lines.get(stop) ?? []),
+    ending: inOrder([...(ending.get(stop) ?? [])].filter((line) => !lines.get(stop)?.has(line))),
     next: following.has(stop) ? mostCommon(following.get(stop))[0] : null,
   });
 }

@@ -13,7 +13,7 @@ Status: draft v0.1 · 2026-12-27 · What the build job publishes and how the bro
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "meta": {
     "built_at": "2026-12-27T03:00:00Z",
     "source_sha256": "…",
@@ -23,7 +23,7 @@ Status: draft v0.1 · 2026-12-27 · What the build job publishes and how the bro
   },
   "stops": { "103": ["Via Cesare Battisti - Università", 38.19, 15.55] },
   "routes": { "1N": ["1N", "long name", "#000000", "#ffffff"] },
-  "trips": { "17360": ["1N", "feriale", "P.zzo Satellite"] },
+  "trips": { "17360": ["1N", "feriale", "P.zzo Satellite", "2210", 53100, 31] },
   "departures": { "103": [[51600, "17360", 4]] },
   "calendar": { "feriale": ["1111110", "2026-08-01", "2026-12-31"] },
   "calendar_dates": { "2026-12-25": { "festivo": 1, "feriale": 2 } }
@@ -32,8 +32,8 @@ Status: draft v0.1 · 2026-12-27 · What the build job publishes and how the bro
 
 - `stops`: name (the feed's `stop_desc`, with its bad expansions undone), latitude, longitude.
 - `routes`: short name, long name, colour, text colour.
-- `trips`: route, service, headsign.
-- `departures`: per stop, `[seconds from service-day midnight, trip, stop_sequence]`, sorted. A trip's last stop is left out.
+- `trips`: route, service, headsign, then the last stop, the arrival there in seconds from service-day midnight, and its `stop_sequence`.
+- `departures`: per stop, `[seconds from service-day midnight, trip, stop_sequence]`, sorted. A trip's last stop is left out, as nobody boards there; `trips` names it.
 - `calendar`: weekday flags Monday to Sunday, start, end.
 - `calendar_dates`: 1 adds the service on that date, 2 removes it.
 

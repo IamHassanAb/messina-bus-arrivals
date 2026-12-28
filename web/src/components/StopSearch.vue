@@ -64,9 +64,12 @@ function onFocusOut(event) {
   if (!event.currentTarget.contains(event.relatedTarget)) emit('typing', false);
 }
 
-const details = ({ id, lines, towards: ends }) => [
-  lines.length ? `${lines.length === 1 ? 'line' : 'lines'} ${shortList(lines)}` : '',
-  towards(ends),
+const named = (lines) => (lines.length ? `${lines.length === 1 ? 'line' : 'lines'} ${shortList(lines)}` : '');
+
+const details = ({ id, lines, ending, towards: ends }) => [
+  named(lines),
+  ending.length ? `last stop of ${named(ending)}` : '',
+  lines.length || !ending.length ? towards(ends) : '', // "End of the line" would say it twice
   `stop ${id}`,
 ].filter(Boolean).join(' · ');
 

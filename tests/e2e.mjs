@@ -25,7 +25,7 @@ const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.m
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A small timetable and live feed around the present moment. */
-function fixtures({ ended = false, pair = false, modelled = false, many = false } = {}) {
+function fixtures({ ended = false, pair = false, modelled = false, many = false, terminus = false } = {}) {
   const epoch = Math.floor(Date.now() / 1000);
   const { date, secs } = romeNow(new Date(epoch * 1000));
   const startDate = date.replaceAll('-', '');
@@ -33,7 +33,7 @@ function fixtures({ ended = false, pair = false, modelled = false, many = false 
   const lastDay = addDays(date, ended ? -1 : 1);
   const data = {
     snapshot: {
-      format: 1,
+      format: 2,
       meta: { built_at: `${date}T00:00:00Z`, valid_from: addDays(date, -1), valid_to: addDays(date, 1), provisional: false },
       stops: { 1: ['Alpha Street', 38.19, 15.55], 2: ['Beta Square', 38.195, 15.554] },
       routes: { r: ['8', '', '#c62828', '#ffffff'] },
@@ -57,6 +57,13 @@ function fixtures({ ended = false, pair = false, modelled = false, many = false 
       } }],
     },
   };
+  // A stop that nothing leaves from, where line 42 finishes.
+  if (terminus) {
+    data.snapshot.stops[3] = ['Omega Depot', 38.21, 15.57];
+    data.snapshot.routes.q = ['42', '', '#c62828', '#ffffff'];
+    data.snapshot.trips.late = ['q', 'daily', 'Depot', '3', secs + 4000, 2];
+    data.snapshot.departures[2].push([secs + 3600, 'late', 1]);
+  }
   // More stops of one name than the list shows at first.
   if (many) for (let n = 1; n <= 11; n += 1) data.snapshot.stops[100 + n] = [`Gamma Road ${n}`, 38.2 + n / 1000, 15.56];
   // A second stop facing the first one, with more buses than fit at once.
@@ -1192,6 +1199,14 @@ describe('stop page', () => {
     assert.equal(await js(`document.querySelector('#stop h2').textContent`), 'Alpha Street');
     assert.deepEqual(await found(), []);
     assert.equal(await js(`document.getElementById('search').value`), '');
+    assert.deepEqual(errors, []);
+  });
+
+  it('finds the stop where a line only ends, and says so', async () => {
+    await open('', { terminus: true });
+    await type('42');
+    assert.deepEqual(await found(), ['Beta Square', 'Omega Depot']);
+    assert.equal(await text('#results li:last-child .details'), 'last stop of line 42 · stop 3');
     assert.deepEqual(errors, []);
   });
 
