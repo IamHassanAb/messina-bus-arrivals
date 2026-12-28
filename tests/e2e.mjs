@@ -73,7 +73,16 @@ function stubNetwork(data, { busoneDown, liveOff, location, timetableDown }) {
   const real = window.fetch;
   window.busoneCalls = [];
   const reply = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
-  if (location) navigator.geolocation.getCurrentPosition = (found) => found({ coords: location });
+  // The app watches the position: each reading of `location` arrives in turn.
+  if (location) {
+    navigator.geolocation.watchPosition = (found) => {
+      for (const { secondsOld = 0, ...coords } of [location].flat()) {
+        setTimeout(() => found({ coords, timestamp: Date.now() - secondsOld * 1000 }), 0);
+      }
+      return 1;
+    };
+    navigator.geolocation.clearWatch = () => {};
+  }
   // Stands in for BusOne's notices: a test says what arrives, or drops the line.
   window.sockets = [];
   window.sent = [];
@@ -438,6 +447,12 @@ describe('stop page', () => {
     }
   };
 
+  // A position that arrives when the test says so.
+  const LATE_LOCATION = `navigator.geolocation.watchPosition = (found) => {
+    window.arrive = () => found({ coords: { latitude: 38.1901, longitude: 15.55, accuracy: 20 }, timestamp: Date.now() });
+    return 1;
+  }`;
+
   it('lists the stops near you', async () => {
     await open('', { location: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
     await click('#nearby');
@@ -450,11 +465,31 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  // What a real phone did: a position hours old and 2 km wide first, then a fresh, close one.
+  it('passes over an old position, and says how sure it is of the next', async () => {
+    const stale = { latitude: 38.195, longitude: 15.554, accuracy: 2000, secondsOld: 31006 };
+    await open('', { location: [stale, { latitude: 38.1901, longitude: 15.55, accuracy: 20 }] });
+    await click('#nearby');
+    await until(`document.querySelector('#choices button') !== null`, 'the list');
+    assert.match(await text('#choices button'), /^Alpha Street · /); // not Beta Square, where the old one was
+    assert.equal(await text('#location-note'), 'Found you, to within about 20 m.');
+    assert.deepEqual(errors, []);
+  });
+
+  it('lists no stops as near you when it only knows roughly where you are', async () => {
+    await open('', { location: { latitude: 38.1901, longitude: 15.55, accuracy: 2000 } });
+    await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
+    await click('#nearby');
+    // It waits for something better before settling for this.
+    await until(`document.getElementById('location-note').textContent.startsWith('Your device')`, 'the answer', 30000);
+    assert.match(await text('#location-note'), /^Your device only knows where you are to within about 2\.0 km, too roughly/);
+    assert.equal(await text('#choices'), '');
+    assert.deepEqual(errors, []);
+  });
+
   it('ignores a location that arrives after a stop was picked', async () => {
     await open('');
-    await js(`navigator.geolocation.getCurrentPosition = (found) => {
-      window.arrive = () => found({ coords: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
-    }`);
+    await js(LATE_LOCATION);
     await click('#nearby');
     assert.equal(await text('#location-note'), 'Finding your location…');
     await type('alpha');
@@ -469,9 +504,7 @@ describe('stop page', () => {
 
   it('drops a location still on its way once something is typed', async () => {
     await open('');
-    await js(`navigator.geolocation.getCurrentPosition = (found) => {
-      window.arrive = () => found({ coords: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
-    }`);
+    await js(LATE_LOCATION);
     await click('#nearby');
     await type('beta');
     await js('window.arrive()');

@@ -44,7 +44,7 @@ onUnmounted(() => {
 
 defineExpose({
   select: (place) => map?.select(place),
-  showUser: (lat, lon) => map?.showUser(lat, lon),
+  showUser: (...position) => map?.showUser(...position),
   showBuses: (list) => map?.showBuses(list),
   fit: (place, list) => map?.fit(place, list),
   resize: () => map?.resize(),
