@@ -36,6 +36,20 @@ function footpaths(stops) {
   return paths;
 }
 
+/**
+ * Splits a pattern's trips into groups in which none overtakes another, so that the first of a
+ * group to leave a stop is also its first at every later one. `all` keeps the whole pattern.
+ */
+function inOrder({ routeId, stops, trips }) {
+  const groups = [];
+  for (const trip of [...trips].sort((a, b) => a.times[0] - b.times[0])) {
+    const group = groups.find((other) => other.at(-1).times.every((secs, i) => secs <= trip.times[i]));
+    if (group) group.push(trip);
+    else groups.push([trip]);
+  }
+  return groups.map((group) => ({ routeId, stops, trips: group, all: trips }));
+}
+
 /** What doesn't change with the question: build it once for a snapshot. */
 export function buildNetwork(snapshot) {
   const calls = new Map(); // trip -> [[sequence, stop, seconds]]
@@ -63,7 +77,7 @@ export function buildNetwork(snapshot) {
   }
 
   const through = new Map(); // stop -> [[pattern, position in it]]
-  for (const pattern of patterns.values()) {
+  for (const pattern of [...patterns.values()].flatMap(inOrder)) {
     pattern.stops.forEach((stop, position) => {
       if (!through.has(stop)) through.set(stop, []);
       through.get(stop).push([pattern, position]);
@@ -108,7 +122,7 @@ function leaveLater(buses) {
     const by = next.trip.times[next.on] + next.day.shift - next.before.walk - CHANGE;
     let leaves = bus.trip.times[bus.on] + bus.day.shift;
     for (const day of bus.days) {
-      for (const trip of bus.pattern.trips) {
+      for (const trip of bus.pattern.all) {
         const secs = trip.times[bus.on] + day.shift;
         if (secs > leaves && day.services.has(trip.serviceId) && trip.times[bus.off] + day.shift <= by) {
           leaves = secs;
