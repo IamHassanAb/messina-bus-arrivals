@@ -69,7 +69,7 @@ function fixtures({ ended = false, pair = false, modelled = false, many = false 
 }
 
 // Runs in the page before its own scripts. Kept self-contained: it is sent as text.
-function stubNetwork(data, { busoneDown, liveOff, location, timetableDown }) {
+function stubNetwork(data, { busoneDown, liveOff, location, timetableDown, slowMap }) {
   const real = window.fetch;
   window.busoneCalls = [];
   const reply = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -107,7 +107,11 @@ function stubNetwork(data, { busoneDown, liveOff, location, timetableDown }) {
     }
     if (url.endsWith('data/snapshot.json')) return reply(data.snapshot);
     if (url.endsWith('data/config.json')) return reply({ live_overlay: !liveOff });
-    if (url.startsWith('https://tiles.openfreemap.org/')) return reply({ version: 8, sources: {}, layers: [] });
+    if (url.startsWith('https://tiles.openfreemap.org/')) {
+      const style = () => reply({ version: 8, sources: {}, layers: [] });
+      // Held back until a test lets the map load.
+      return slowMap ? new Promise((resolve) => { window.releaseMap = () => resolve(style()); }) : style();
+    }
     return real(input, init);
   };
 }
@@ -476,13 +480,31 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  // The position arrives before the map does here, and the map must still show it: a circle 2 km
+  // wide leaves the map zoomed too far out for stops.
   it('lists no stops as near you when it only knows roughly where you are', async () => {
-    await open('', { location: { latitude: 38.1901, longitude: 15.55, accuracy: 2000 } });
-    await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
+    await open('', { location: { latitude: 38.1901, longitude: 15.55, accuracy: 2000 }, slowMap: true });
     await click('#nearby');
     // It waits for something better before settling for this.
     await until(`document.getElementById('location-note').textContent.startsWith('Your device')`, 'the answer', 30000);
     assert.match(await text('#location-note'), /^Your device only knows where you are to within about 2\.0 km, too roughly/);
+    assert.equal(await text('#choices'), '');
+    await until(`typeof window.releaseMap === 'function'`, 'the map to ask for its style', 40000);
+    await js('window.releaseMap()');
+    await until(`document.getElementById('zoom-hint')?.hidden === false`, 'the map to show the circle', 40000);
+    assert.deepEqual(errors, []);
+  });
+
+  it('takes the list away when a second try fails', async () => {
+    await open('', { location: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
+    await click('#nearby');
+    await until(`document.querySelector('#choices button') !== null`, 'the list');
+    await js(`navigator.geolocation.watchPosition = (found, failed) => {
+      setTimeout(() => failed({ code: 1, PERMISSION_DENIED: 1 }), 0);
+      return 2;
+    }`);
+    await click('#nearby');
+    await until(`document.getElementById('location-note').textContent.startsWith('Location is not allowed')`, 'the refusal');
     assert.equal(await text('#choices'), '');
     assert.deepEqual(errors, []);
   });

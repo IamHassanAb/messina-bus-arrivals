@@ -34,6 +34,7 @@ const mapReady = ref(false);
 const mapHidden = ref(false);
 const typing = ref(false);
 let framed = null; // stop whose next bus has been brought into view
+let position = null; // the last answer to "Near me", for a map that loads after it
 
 const mapVisible = () => mapReady.value && !mapHidden.value;
 const built = computed(() => timetable.value && `Data built ${timetable.value.snapshot.meta.built_at.slice(0, 10)}, `
@@ -161,10 +162,16 @@ const closeBy = computed(() => {
   return found.length ? listOf('Stops close by', found) : null;
 });
 
+function onLocating() {
+  choices.value = null;
+  position = null;
+  map.value?.showUser();
+}
+
 function onLocated({ latitude, longitude, accuracy }, usable) {
-  map.value?.showUser(latitude, longitude, accuracy, usable);
+  position = [latitude, longitude, accuracy, usable];
+  map.value?.showUser(...position);
   if (usable) offer('Stops near you', nearestPlaces(timetable.value.places, latitude, longitude));
-  else choices.value = null; // an earlier list would read as the answer to this one
 }
 
 function onTap(hits) {
@@ -175,6 +182,7 @@ function onTap(hits) {
 
 function onMapReady() {
   mapReady.value = true;
+  if (position) map.value.showUser(...position); // before the stop, whose view wins
   if (!stopId.value) return;
   map.value.select(placeOf(stopId.value)); // chosen while the map was loading
   tick();
@@ -228,7 +236,7 @@ onMounted(start);
     <section id="app" :hidden="!timetable">
       <template v-if="timetable">
         <button v-if="mapReady && mapHidden" id="show-map" type="button" @click="toggleMap">Show map</button>
-        <StopSearch ref="search" :stops="timetable.snapshot.stops" :describe="timetable.describe" @choose="choose" @located="onLocated" @typing="onTyping" />
+        <StopSearch ref="search" :stops="timetable.snapshot.stops" :describe="timetable.describe" @choose="choose" @locating="onLocating" @located="onLocated" @typing="onTyping" />
         <NearbyStops id="choices" :choices="choices" @choose="choose" />
         <div id="warnings">
           <p v-for="warning in board?.warnings" :key="warning" class="warning">{{ warning }}</p>

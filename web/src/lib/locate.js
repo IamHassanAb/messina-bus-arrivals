@@ -14,6 +14,7 @@ const SILENCE_MS = 40_000; // for that first answer, which may wait on a permiss
  */
 export function findPosition(geolocation, done) {
   let best = null;
+  let bestAt; // when the device took it
   let deadline;
   let settling;
   let answered = false;
@@ -42,8 +43,9 @@ export function findPosition(geolocation, done) {
   watch = geolocation.watchPosition(({ coords, timestamp }) => {
     if (over) return;
     heard();
-    if (Date.now() - timestamp > OLD_MS) return; // remembered from earlier: the user has moved on
-    if (!best || coords.accuracy <= best.accuracy) best = coords;
+    const old = (at) => Date.now() - at > OLD_MS; // remembered from earlier: the user has moved on
+    if (old(timestamp)) return;
+    if (!best || coords.accuracy <= best.accuracy || old(bestAt)) [best, bestAt] = [coords, timestamp];
     if (best.accuracy <= GOOD_METRES) settle();
     else if (best.accuracy <= USABLE_METRES) settling ??= setTimeout(settle, SETTLE_MS);
   }, (error) => {
