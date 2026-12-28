@@ -74,6 +74,7 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
 
   let selected = start ? [start] : [];
   let user = [];
+  let ends = []; // where a journey starts and finishes
   const area = { type: 'FeatureCollection', features: [] }; // how sure the user's position is
   /** Our stops and markers, on top of whichever background style is loaded. */
   function addStops() {
@@ -84,6 +85,7 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
     });
     map.addSource('selected', { type: 'geojson', data: points(selected) });
     map.addSource('user', { type: 'geojson', data: points(user) });
+    map.addSource('ends', { type: 'geojson', data: points(ends) });
     map.addSource('area', { type: 'geojson', data: area });
     const [dot, ring, chosen] = [token('--sage'), token('--bg'), token('--warm-solid')];
     // Underneath everything of ours.
@@ -99,6 +101,11 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
     }, { minzoom: STOPS_ZOOM }));
     map.addLayer(circle('selected', 'selected', {
       'circle-radius': 12, 'circle-color': chosen, 'circle-stroke-color': ring, 'circle-stroke-width': 3,
+    }));
+    map.addLayer(circle('ends', 'ends', {
+      'circle-radius': 9, 'circle-stroke-width': 4,
+      'circle-color': ['case', ['get', 'last'], chosen, ring], // the start is hollow
+      'circle-stroke-color': ['case', ['get', 'last'], ring, chosen],
     }));
     map.addLayer(circle('user', 'user', {
       'circle-radius': 8, 'circle-stroke-color': ring, 'circle-stroke-width': 3,
@@ -218,9 +225,19 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
       map.setStyle(next, { diff: false });
     },
     select(place) {
-      selected = [{ lon: place.lon, lat: place.lat }];
+      selected = place ? [{ lon: place.lon, lat: place.lat }] : [];
       map.getSource('selected')?.setData(points(selected));
-      map.easeTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), STOPS_ZOOM) });
+      if (place) map.easeTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), STOPS_ZOOM) });
+    },
+    /** Marks the start and the destination of a journey and brings both into view; none, with an empty list. */
+    showEnds(list) {
+      ends = list.map(({ lat, lon }, i) => ({ lat, lon, last: i === list.length - 1 }));
+      map.getSource('ends')?.setData(points(ends));
+      if (!ends.length) return;
+      const bounds = new maplibregl.LngLatBounds();
+      for (const { lat, lon } of ends) bounds.extend([lon, lat]);
+      // Clear of the buttons above and the credits below.
+      map.fitBounds(bounds, { padding: { top: 80, bottom: 80, left: 40, right: 70 }, maxZoom: 16 });
     },
     setPlacing(on) {
       placing = on;

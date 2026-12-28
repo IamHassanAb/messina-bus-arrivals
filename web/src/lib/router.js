@@ -98,13 +98,16 @@ function stopsNear(stops, [lat, lon], reach) {
   return new Map(chosen.map(([id, distance]) => [id, walking(distance)]));
 }
 
+/** Whether a trip runs that day and has not been cancelled. */
+const runs = (day, trip) => day.services.has(trip.serviceId) && !day.cancelled.has(`${trip.tripId}|${day.date}`);
+
 /** The first bus of a pattern to leave its stop at `position` at or after `ready`. */
 function firstBus(pattern, position, ready, days) {
   let found = null;
   for (const day of days) {
     for (const trip of pattern.trips) {
       const secs = trip.times[position] + day.shift;
-      if (secs >= ready && day.services.has(trip.serviceId) && (!found || secs < found.secs)) {
+      if (secs >= ready && runs(day, trip) && (!found || secs < found.secs)) {
         found = { trip, day, secs };
       }
     }
@@ -124,7 +127,7 @@ function leaveLater(buses) {
     for (const day of bus.days) {
       for (const trip of bus.pattern.all) {
         const secs = trip.times[bus.on] + day.shift;
-        if (secs > leaves && day.services.has(trip.serviceId) && trip.times[bus.off] + day.shift <= by) {
+        if (secs > leaves && runs(day, trip) && trip.times[bus.off] + day.shift <= by) {
           leaves = secs;
           buses[i] = { ...bus, trip, day };
         }
@@ -243,6 +246,7 @@ function search({ snapshot, through, paths }, { days, now, access, egress, targe
 /**
  * Ways from one point to another, leaving at or after `now`. Points are [lat, lon]; `now` is
  * {date, secs} in Rome time, and times in the answer count from the midnight that starts that date.
+ * `cancelled` holds "tripId|serviceDate" of buses not to be taken.
  *
  * `journeys` has at most one for each number of buses, soonest arrival first: more changes are
  * only offered when they arrive sooner, and a long walk to or from a stop only when it arrives
@@ -251,12 +255,12 @@ function search({ snapshot, through, paths }, { days, now, access, egress, targe
  * `timetable` says how much there is to search for that date: 'full', 'partial' (past the weekly
  * timetable, with trips added one by one) or 'none'.
  */
-export function planJourneys(network, from, to, now) {
+export function planJourneys(network, from, to, now, { cancelled = new Set() } = {}) {
   const { snapshot, services } = network;
   // Yesterday's trips can run past midnight, and late in the day the next bus may be tomorrow's.
   const days = [-1, 0, 1].map((offset) => {
     const date = addDays(now.date, offset);
-    return { date, shift: offset * DAY, services: new Set(services.filter((id) => serviceActive(snapshot, id, date))) };
+    return { date, shift: offset * DAY, cancelled, services: new Set(services.filter((id) => serviceActive(snapshot, id, date))) };
   });
   const timetable = !days[1].services.size ? 'none' : now.date > timetableEnd(snapshot) ? 'partial' : 'full';
 

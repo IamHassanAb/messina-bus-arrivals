@@ -1,7 +1,7 @@
 <script setup>
 // The search box, the stops it finds, and "Near me". What is typed and the location stay in the browser.
 import { computed, onUnmounted, ref } from 'vue';
-import { rounded, shortList, towards } from '../lib/format.js';
+import { rounded, stopDetails } from '../lib/format.js';
 import { findPosition, USABLE_METRES } from '../lib/locate.js';
 import { findStops, indexStops } from '../lib/search.js';
 
@@ -64,15 +64,6 @@ function onFocusOut(event) {
   if (!event.currentTarget.contains(event.relatedTarget)) emit('typing', false);
 }
 
-const named = (lines) => (lines.length ? `${lines.length === 1 ? 'line' : 'lines'} ${shortList(lines)}` : '');
-
-const details = ({ id, lines, ending, towards: ends }) => [
-  named(lines),
-  ending.length ? `last stop of ${named(ending)}` : '',
-  lines.length || !ending.length ? towards(ends) : '', // "End of the line" would say it twice
-  `stop ${id}`,
-].filter(Boolean).join(' · ');
-
 function locate() {
   if (!window.isSecureContext || !navigator.geolocation) {
     said.value = 'This browser only shares your location with a secure (https) page.';
@@ -121,7 +112,7 @@ function answered({ coords, denied }) {
         <li v-for="stop in matches.slice(0, shown)" :key="stop.id">
           <button type="button" @click="choose(stop.id)">
             <span>{{ stop.name }}</span>
-            <span class="details">{{ details(stop) }}</span>
+            <span class="details">{{ stopDetails(stop) }}</span>
           </button>
         </li>
       </ul>

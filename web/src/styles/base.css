@@ -31,6 +31,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .find { display: flex; gap: .5rem; }
 .find input { flex: 1; min-width: 0; }
 .find button { flex: none; min-height: 44px; border: 0; background: var(--warm-solid); color: var(--on-warm); }
+/* The two things the panel can show. */
+.modes { display: flex; margin-bottom: .75rem; }
+.modes button { flex: 1; background: transparent; color: var(--muted); }
+.modes button:first-child { border-radius: 4px 0 0 4px; }
+.modes button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
+.modes button[aria-pressed='true'] { background: var(--warm-solid); border-color: var(--warm-solid); color: var(--on-warm); }
 #location-note, #live-note { font-size: 13px; }
 #location-note:empty, #live-note:empty { display: none; }
 #stop h2 { margin: .9rem 0 .25rem; font-size: 1.35rem; }

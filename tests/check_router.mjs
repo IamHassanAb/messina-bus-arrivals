@@ -82,6 +82,13 @@ const overtaking = [
 assert.deepEqual(told(plan(overtaking, at('A'), at('C'), '07:50').journeys[0]), ['1 A>C 08:05-08:20']);
 assert.deepEqual(told(plan(overtaking, at('A'), at('C'), '08:00').journeys[0]), ['1 A>C 08:05-08:20']);
 
+// A cancelled bus is not taken, on that date only.
+const network = buildNetwork(snapshot(...direct));
+const asked = { date: MONDAY, secs: secs('07:50') };
+const off = { cancelled: new Set([`t1|${MONDAY}`]) };
+assert.deepEqual(told(planJourneys(network, at('A'), at('C'), asked, off).journeys[0]), ['1 A>C 09:00-09:20']);
+assert.deepEqual(told(planJourneys(network, at('A'), at('C'), { ...asked, date: '2026-12-29' }, off).journeys[0]), ['1 A>C 08:00-08:20']);
+
 // One change, at the same stop. The first bus taken is the latest that still makes it.
 const change = [
   ['a', '1', 'weekdays', ['A', '08:00'], ['B', '08:10']],
