@@ -36,7 +36,9 @@ function cancel() {
   giveUp?.();
   said.value = '';
 }
-defineExpose({ cancel });
+/** Whether the user is in the middle of looking for a stop. */
+const searching = () => query.value.trim() !== '' || document.activeElement?.id === 'search';
+defineExpose({ cancel, searching });
 onUnmounted(() => giveUp?.());
 
 // Not v-model, which waits for a phone keyboard to finish each word.

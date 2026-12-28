@@ -11,7 +11,8 @@ const LIMITS = {
   'the drawing on Home, loaded afterwards': 180, // of which three.js is most
   'the drawing on Contact, loaded afterwards': 180,
   'the drawing on Privacy, loaded afterwards': 180,
-  'the arrivals page, before the map': 40, // of which Vue is about 25
+  // Of which Vue is about 25. Raised from 40 for the stop list, "Near me" and live position (decision 040).
+  'the arrivals page, before the map': 45,
   'the map, loaded afterwards': 310,
 };
 
