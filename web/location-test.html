@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Location test</title>
+  <link rel="stylesheet" href="/src/styles/base.css">
+</head>
+<body>
+  <main>
+    <h1>Location test</h1>
+    <p>Shows what this browser reports as your position, to find out why "Near me" can be wrong. This page keeps the results to itself; to find you, your browser and phone may use their own location services.</p>
+    <p>Stand somewhere you know, tap Start, and keep this page open for about a minute.</p>
+    <p><label><input id="coords" type="checkbox"> Show coordinates (leave off to share the results without saying where you are)</label></p>
+    <p><button id="start" type="button">Start</button> <button id="copy" type="button" hidden>Copy results</button></p>
+    <p id="state" role="status"></p>
+    <pre id="result" role="region" tabindex="0" aria-label="Results"></pre>
+  </main>
+  <script type="module">
+    import { metres } from '/src/lib/places.js';
+
+    const WATCH_SECONDS = 30;
+    const byId = (id) => document.getElementById(id);
+    let entries = []; // {text} or {label, position, seconds}
+    let first = null; // the first position, to measure movement from
+    let current = 0; // pressing Start again leaves the run before behind
+
+    const line = (entry) => {
+      if (entry.text !== undefined) return entry.text;
+      const { coords, timestamp } = entry.position;
+      const parts = [
+        entry.label,
+        `accuracy ${Math.round(coords.accuracy)} m`,
+        `${Math.max(0, Math.round((entry.at - timestamp) / 1000))} s old`,
+        `${Math.round(metres(first.latitude, first.longitude, coords.latitude, coords.longitude))} m from the first`,
+      ];
+      if (byId('coords').checked) parts.push(`${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`);
+      return `- ${parts.join(' · ')}`;
+    };
+    const show = () => { byId('result').textContent = entries.map(line).join('\n'); };
+    const say = (text) => { entries.push({ text }); show(); };
+    const add = (label, position) => {
+      first ??= position.coords;
+      entries.push({ label, position, at: Date.now() });
+      show();
+    };
+    const state = (text) => { byId('state').textContent = text; }; // the only part read aloud
+    const fault = (error) => error.message || `error ${error.code}`;
+
+    // Both resolve to false if location is refused, as nothing after that can work.
+    const ask = (mine, label, options) => new Promise((resolve) => {
+      const started = performance.now();
+      const after = () => `after ${((performance.now() - started) / 1000).toFixed(1)} s`;
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          if (mine !== current) return;
+          add(after(), position);
+          resolve(true);
+        },
+        (error) => {
+          if (mine !== current) return;
+          say(`- ${label} failed ${after()}: ${fault(error)}`);
+          resolve(error.code !== error.PERMISSION_DENIED);
+        },
+        options,
+      );
+    });
+
+    const watch = (mine, options) => new Promise((resolve) => {
+      const started = performance.now();
+      let open = true; // a callback already on its way is ignored once the watch is over
+      let id;
+      const finish = (worked) => {
+        if (!open) return;
+        open = false;
+        navigator.geolocation.clearWatch(id);
+        resolve(worked);
+      };
+      const wanted = () => open && mine === current;
+      id = navigator.geolocation.watchPosition(
+        (position) => { if (wanted()) add(`${((performance.now() - started) / 1000).toFixed(1)} s`, position); },
+        (error) => {
+          if (!wanted()) return;
+          say(`- error: ${fault(error)}`);
+          if (error.code === error.PERMISSION_DENIED) finish(false);
+        },
+        options,
+      );
+      setTimeout(() => finish(true), WATCH_SECONDS * 1000);
+    });
+
+    async function permission() {
+      try {
+        return (await navigator.permissions.query({ name: 'geolocation' })).state;
+      } catch {
+        return 'unknown';
+      }
+    }
+
+    async function measure(mine) {
+      if (!window.isSecureContext) return say('This browser only shares your location with a secure (https) page.');
+      if (!navigator.geolocation) return say('This browser does not offer your location to pages.');
+      state('Asking for your position. Allow it if your browser asks.');
+      say('\nAs "Near me" asks:');
+      // The same options as the search box uses (components/StopSearch.vue).
+      if (!await ask(mine, 'Near me', { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 })) return;
+      say('\nRough position (no GPS asked for):');
+      if (!await ask(mine, 'Rough', { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 })) return;
+      state(`Watching for ${WATCH_SECONDS} seconds. Keep this page open.`);
+      say(`\nWatching for ${WATCH_SECONDS} s:`);
+      await watch(mine, { enableHighAccuracy: true, maximumAge: 0 });
+    }
+
+    async function run() {
+      const mine = ++current;
+      byId('start').textContent = 'Start again';
+      byId('copy').hidden = true;
+      byId('copy').textContent = 'Copy results';
+      entries = [];
+      first = null;
+      say(`Browser: ${navigator.userAgent}`);
+      const before = await permission();
+      if (mine !== current) return;
+      say(`Permission before asking: ${before}`);
+      await measure(mine);
+      if (mine !== current) return;
+      const positions = entries.filter((entry) => entry.position);
+      const summary = positions.length
+        ? `Done. ${positions.length} positions, best accuracy ${Math.round(Math.min(...positions.map((entry) => entry.position.coords.accuracy)))} m.`
+        : 'Done. No position at all.';
+      say(`\n${summary}`);
+      state(summary);
+      byId('copy').hidden = false;
+    }
+
+    byId('start').addEventListener('click', run);
+    byId('coords').addEventListener('change', show);
+    byId('copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(byId('result').textContent);
+        byId('copy').textContent = 'Copied';
+      } catch {
+        byId('copy').textContent = 'Select the text and copy it';
+      }
+    });
+    byId('start').dataset.ready = ''; // the buttons work from here on
+  </script>
+</body>
+</html>

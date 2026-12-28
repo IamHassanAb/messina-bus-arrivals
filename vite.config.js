@@ -33,6 +33,7 @@ export default defineConfig({
     rolldownOptions: { input: {
       home: page('index.html'), app: page('app/index.html'), contact: page('contact/index.html'),
       privacy: page('privacy/index.html'), liveTest: page('live-test.html'),
+      locationTest: page('location-test.html'),
     } },
   },
 });

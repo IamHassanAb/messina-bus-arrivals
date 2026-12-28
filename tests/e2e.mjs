@@ -381,6 +381,46 @@ describe('stop page', () => {
     assert.deepEqual(result.value, []);
   });
 
+  it('shows on the location test page what the browser reports, and sends nothing', async () => {
+    // Two made-up positions: the first rough, the second a kilometre away and good.
+    const stub = `
+      const fix = (latitude, accuracy) => ({ coords: { latitude, longitude: 15.55, accuracy }, timestamp: Date.now() });
+      navigator.geolocation.getCurrentPosition = (found) => found(fix(38.19, 2000));
+      navigator.geolocation.watchPosition = (found) => { setTimeout(() => found(fix(38.199, 15)), 100); return 1; };
+      const real = window.setTimeout; window.setTimeout = (run, ms, ...rest) => real(run, ms === 30000 ? 500 : ms, ...rest);`;
+    await open('', { ready: `document.querySelector('#start[data-ready]') !== null`, before: stub }, 'location-test.html');
+    const result = () => js(`document.getElementById('result').textContent`);
+    await js(`document.getElementById('start').click()`);
+    await until(`document.getElementById('result').textContent.includes('Done.')`, 'the results');
+    assert.match(await result(), /accuracy 2000 m · 0 s old · 0 m from the first/);
+    assert.match(await result(), /accuracy 15 m · 0 s old · 100\d m from the first/);
+    assert.match(await result(), /Done\. 3 positions, best accuracy 15 m\./);
+    assert.doesNotMatch(await result(), /38\.19/); // coordinates only when asked for
+    await js(`document.getElementById('coords').click()`);
+    assert.match(await result(), /38\.19900, 15\.55000/);
+    assert.equal(await js('window.busoneCalls.length'), 0);
+    await js(AXE);
+    const audit = await send('Runtime.evaluate', {
+      expression: `axe.run().then(({ violations }) => violations.map((v) => v.id))`, awaitPromise: true, returnByValue: true,
+    });
+    assert.deepEqual(audit.result.value, []);
+    assert.deepEqual(errors, []);
+  });
+
+  it('stops the location test at once when location is refused, and can start again', async () => {
+    const stub = `
+      window.asked = 0;
+      navigator.geolocation.getCurrentPosition = (found, refused) => { window.asked++; refused({ code: 1, PERMISSION_DENIED: 1, message: 'denied' }); };
+      navigator.geolocation.watchPosition = () => { window.asked++; return 1; };`;
+    await open('', { ready: `document.querySelector('#start[data-ready]') !== null`, before: stub }, 'location-test.html');
+    for (const times of [1, 2]) {
+      await js(`document.getElementById('start').click()`);
+      await until(`document.getElementById('state').textContent === 'Done. No position at all.'`, 'the end', 5000);
+      assert.equal(await js('window.asked'), times); // no rough request or watch after a refusal
+    }
+    assert.deepEqual(errors, []);
+  });
+
   const text = (selector) => js(`document.querySelector(${JSON.stringify(selector)})?.textContent.replace(/\\s+/g, ' ').trim()`);
   const click = (selector) => js(`document.querySelector(${JSON.stringify(selector)}).click()`);
 
