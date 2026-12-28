@@ -9,6 +9,8 @@ const CENTRE = [15.5545, 38.1875]; // central Messina, [lon, lat]
 export const DOTS_ZOOM = 13; // below this, no stops
 export const STOPS_ZOOM = 15; // from here, stops can be tapped
 const TAP_PIXELS = 22; // half of a 44 px finger target
+const WIDEST_SHOWN = 5000; // metres: a wider circle around the user says nothing
+const METRES_PER_DEGREE = 111320;
 
 /** The page's colours (styles/tokens.css), worked out for the theme that is on now. */
 function token(name) {
@@ -39,6 +41,19 @@ const points = (items) => ({
 
 const circle = (id, source, paint, zooms = {}) => ({ id, type: 'circle', source, paint, ...zooms });
 
+/** The ground within `radius` metres of a point. */
+function disc(lat, lon, radius) {
+  const east = METRES_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
+  const ring = Array.from({ length: 49 }, (_, i) => {
+    const angle = (i / 48) * 2 * Math.PI;
+    return [lon + (radius / east) * Math.cos(angle), lat + (radius / METRES_PER_DEGREE) * Math.sin(angle)];
+  });
+  return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
+}
+
+/** The zoom at which a circle of that radius is about 240 px across, never closer than the stops. */
+const zoomFor = (lat, radius) => Math.min(STOPS_ZOOM, Math.log2((78271.5 * Math.cos((lat * Math.PI) / 180) * 120) / radius));
+
 /**
  * `onTap` gets the places under a finger, nearest first (more than one only if they
  * can't be told apart). `onZoom` is told whether stops are hidden.
@@ -57,6 +72,7 @@ export async function createStopMap(container, places, { start, dark, onTap, onZ
 
   let selected = start ? [start] : [];
   let user = [];
+  const area = { type: 'FeatureCollection', features: [] }; // how sure the user's position is
   /** Our stops and markers, on top of whichever background style is loaded. */
   function addStops() {
     if (map.getSource('places')) return;
@@ -66,7 +82,11 @@ export async function createStopMap(container, places, { start, dark, onTap, onZ
     });
     map.addSource('selected', { type: 'geojson', data: points(selected) });
     map.addSource('user', { type: 'geojson', data: points(user) });
+    map.addSource('area', { type: 'geojson', data: area });
     const [dot, ring, chosen] = [token('--sage'), token('--bg'), token('--warm-solid')];
+    // Underneath everything of ours.
+    map.addLayer({ id: 'area', type: 'fill', source: 'area', paint: { 'fill-color': '#00a152', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'area-edge', type: 'line', source: 'area', paint: { 'line-color': '#00a152', 'line-width': 1.5 } });
     map.addLayer(circle('dots', 'places', { 'circle-radius': 3, 'circle-color': dot },
       { minzoom: DOTS_ZOOM, maxzoom: STOPS_ZOOM }));
     map.addLayer(circle('stops', 'places', {
@@ -182,10 +202,14 @@ export async function createStopMap(container, places, { start, dark, onTap, onZ
       map.getSource('selected')?.setData(points(selected));
       map.easeTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), STOPS_ZOOM) });
     },
-    showUser(lat, lon) {
-      user = [{ lon, lat }];
+    /** The circle shows how sure the position is; the dot only goes with one that is usable. */
+    showUser(lat, lon, radius, exact) {
+      const shown = radius <= WIDEST_SHOWN;
+      user = exact ? [{ lon, lat }] : [];
+      area.features = shown ? [disc(lat, lon, radius)] : [];
       map.getSource('user')?.setData(points(user));
-      map.easeTo({ center: [lon, lat], zoom: STOPS_ZOOM });
+      map.getSource('area')?.setData(area);
+      if (shown) map.easeTo({ center: [lon, lat], zoom: zoomFor(lat, radius) });
     },
     resize() { map.resize(); },
     remove() {

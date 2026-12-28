@@ -9,6 +9,7 @@ Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 - The licences of the libraries and fonts the site is built from are linked from the footer.
 - Buses on the map move as soon as BusOne has a new position, instead of up to 30 seconds later.
 - Garbled stop names read correctly again: "Mestat. SSina" is now "Messina".
+- "Near me" no longer takes a phone's first answer, which could be hours old and kilometres out. It waits a few seconds for a good one, says how close it is, and lists no stops when it only knows roughly where you are.
 
 ## 0.2.0 (2026-12-28)
 - The site is online, on Cloudflare Pages.

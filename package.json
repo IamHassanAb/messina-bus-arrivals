@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test:e2e": "vite build && node --test tests/e2e.mjs",
     "lint": "eslint .",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"web/src/lib/**\" --test-coverage-lines=100 --test-coverage-branches=89 --test-coverage-functions=95 tests/check_board.mjs tests/check_engine.mjs tests/check_live.mjs tests/check_places.mjs tests/check_search.mjs",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"web/src/lib/**\" --test-coverage-lines=100 --test-coverage-branches=89 --test-coverage-functions=95 tests/check_board.mjs tests/check_engine.mjs tests/check_live.mjs tests/check_places.mjs tests/check_search.mjs tests/check_locate.mjs",
     "size": "node scripts/check_size.mjs"
   },
   "dependencies": {

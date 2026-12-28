@@ -1,7 +1,8 @@
 <script setup>
 // The search box, the stops it finds, and "Near me". What is typed and the location stay in the browser.
 import { computed, ref } from 'vue';
-import { shortList, towards } from '../lib/format.js';
+import { rounded, shortList, towards } from '../lib/format.js';
+import { findPosition, USABLE_METRES } from '../lib/locate.js';
 import { findStops, indexStops } from '../lib/search.js';
 
 const SHOWN = 8;
@@ -24,11 +25,11 @@ const count = computed(() => {
 });
 const note = ref('');
 const touch = matchMedia('(pointer: coarse)');
-let asked = 0; // which location request is still wanted
+let giveUp = null; // ends the location request under way
 
 /** A location still on its way is no longer wanted: the user has picked something meanwhile. */
 function cancel() {
-  asked += 1;
+  giveUp?.();
   note.value = '';
 }
 defineExpose({ cancel });
@@ -67,21 +68,27 @@ function locate() {
     note.value = 'This browser only shares your location with a secure (https) page.';
     return;
   }
+  giveUp?.();
   note.value = 'Finding your location…';
   query.value = '';
-  asked += 1;
-  const mine = asked;
   document.activeElement?.blur(); // closes the keyboard, so the map returns with the answer
-  navigator.geolocation.getCurrentPosition(({ coords }) => {
-    if (mine !== asked) return;
-    note.value = coords.accuracy > 100 ? 'Your location is only approximate.' : '';
-    emit('located', coords);
-  }, (error) => {
-    if (mine !== asked) return;
-    note.value = error.code === error.PERMISSION_DENIED
-      ? 'Location is not allowed. Search for a stop instead.'
-      : 'Your location could not be found. Search for a stop instead.';
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  giveUp = findPosition(navigator.geolocation, answered);
+}
+
+/** Says how sure the answer is, and offers no stops "near you" on a rough one. */
+function answered({ coords, denied }) {
+  if (denied) {
+    note.value = 'Location is not allowed. Search for a stop instead.';
+  } else if (!coords) {
+    note.value = 'Your location could not be found. Search for a stop instead.';
+  } else {
+    const usable = coords.accuracy <= USABLE_METRES;
+    note.value = usable
+      ? `Found you, to within ${rounded(coords.accuracy)}.`
+      : `Your device only knows where you are to within ${rounded(coords.accuracy)}, too roughly to list stops near you. `
+        + 'Check that precise location is on for this browser and this site, or search for a stop.';
+    emit('located', coords, usable);
+  }
 }
 </script>
 

@@ -161,9 +161,10 @@ const closeBy = computed(() => {
   return found.length ? listOf('Stops close by', found) : null;
 });
 
-function onLocated({ latitude, longitude }) {
-  map.value?.showUser(latitude, longitude);
-  offer('Stops near you', nearestPlaces(timetable.value.places, latitude, longitude));
+function onLocated({ latitude, longitude, accuracy }, usable) {
+  map.value?.showUser(latitude, longitude, accuracy, usable);
+  if (usable) offer('Stops near you', nearestPlaces(timetable.value.places, latitude, longitude));
+  else choices.value = null; // an earlier list would read as the answer to this one
 }
 
 function onTap(hits) {

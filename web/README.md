@@ -32,6 +32,7 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 | `src/lib/vehicles.js` | Picks the buses still on their way to a stop |
 | `src/lib/places.js` | Pairs the two sides of a road; finds nearby places |
 | `src/lib/search.js` | Finds stops by name, number or line |
+| `src/lib/locate.js` | Waits for a position worth using, for "Near me" |
 | `src/map/stopMap.js` | The map |
 | `public/data/snapshot.json` | The timetable; built, not committed |
 | `public/data/config.json` | Switches live data on or off |
@@ -50,6 +51,7 @@ Exact rules: [ARRIVAL-RULES](../docs/ARRIVAL-RULES.md). Data format: [DATA-CONTR
 | Live feed unreachable or older than 60 s | Scheduled times only, and the page says so |
 | Bus positions unreachable | No buses on the map; times are unaffected |
 | Map library cannot load | No map; search, arrivals and "Near me" still work |
+| Only a rough position (over 250 m) | No stops listed as near you; the map shows the circle, up to 5 km |
 | Map tiles unreachable | Stops on a blank background |
 | Weekly timetable ended | A warning from the next day; only dates added later are shown |
 | Timetable file cannot load | An error with "Try again" |
