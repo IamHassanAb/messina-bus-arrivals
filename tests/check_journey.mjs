@@ -60,6 +60,7 @@ assert.deepEqual(read(feed(['a', [stop(2, 36060)]])).trouble, ['Line 1 is runnin
 shown = read(feed(['a', [stop(2, 35800)]]));
 assert.equal(shown.legs[1].on.live, false);
 assert.deepEqual(shown.trouble, ['Line 1 is running early and may be gone before you get there.']);
+assert.equal(shown.leave, 35680); // not put back to the timetable's time
 
 // From a stop to a stop: no walks to count.
 const bare = { legs: [bus('a', '1', 36600, 37200), bus('b', '2', 37500, 38400)] };
