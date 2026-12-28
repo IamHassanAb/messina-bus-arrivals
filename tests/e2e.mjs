@@ -467,6 +467,20 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('drops a location still on its way once something is typed', async () => {
+    await open('');
+    await js(`navigator.geolocation.getCurrentPosition = (found) => {
+      window.arrive = () => found({ coords: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
+    }`);
+    await click('#nearby');
+    await type('beta');
+    await js('window.arrive()');
+    await sleep(300);
+    assert.equal(await text('#choices'), '');
+    assert.equal(await text('#location-note'), '');
+    assert.deepEqual(await found(), ['Beta Square']);
+  });
+
   it('hides and shows the map, and counts the buses on the way', async () => {
     await open('?stop=1');
     await until(`document.querySelector('.buses') !== null`, 'the bus count', 40000);
@@ -917,7 +931,7 @@ describe('stop page', () => {
   it('opens the stop tapped on a phone, and brings the map back', async () => {
     await send('Emulation.setTouchEmulationEnabled', { enabled: true });
     try {
-      await open('', { many: true });
+      await open('', { many: true, location: { latitude: 38.1901, longitude: 15.55, accuracy: 20 } });
       await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
       const tap = async (selector) => {
         const { x, y } = await js(`(() => {
@@ -938,6 +952,12 @@ describe('stop page', () => {
       await tap('#results li:nth-child(2) button');
       await until(`location.search === '?stop=102'`, 'the tapped stop to open');
       await until(`getComputedStyle(document.getElementById('map-area')).display !== 'none'`, 'the map to return');
+      // "Near me" from the box: the keyboard goes and the map comes back with the answer.
+      await tap('#search');
+      await until(`getComputedStyle(document.getElementById('map-area')).display === 'none'`, 'the map to step aside again');
+      await tap('#nearby');
+      await until(`document.querySelector('#choices button') !== null`, 'the stops near you');
+      await until(`getComputedStyle(document.getElementById('map-area')).display !== 'none'`, 'the map to return again');
       assert.deepEqual(errors, []);
     } finally {
       await send('Emulation.setTouchEmulationEnabled', { enabled: false });
