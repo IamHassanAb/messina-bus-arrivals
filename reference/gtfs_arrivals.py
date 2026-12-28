@@ -15,7 +15,8 @@ How it works
   *Monday's* service day for times >= 25:10. We scan yesterday, today and tomorrow.
 * Times are added to local midnight as wall-clock seconds. That is off by 1 h only on the two
   DST-change nights, for trips running past 03:00 (spec says 'noon minus 12 h'); ignored here.
-* A board shows departures, so the last stop of a trip (pickup_type = 1) is skipped.
+* A board shows departures, so the last stop of a trip is skipped, as is any stop that
+  forbids boarding (pickup_type = 1).
 * Realtime: `apply_delays()` shifts a scheduled arrival by a per-trip delay using GTFS-RT
   propagation rules (a delay at stop N applies to every later stop until the next update).
 """
@@ -81,13 +82,13 @@ class Timetable:
                 seq = int(r["stop_sequence"])
                 if seq > self.last_seq.get(r["trip_id"], -1):
                     self.last_seq[r["trip_id"]] = seq
-                if r["pickup_type"] == "1":          # no boarding: terminus
+                if r["pickup_type"] == "1":          # no boarding
                     continue
                 dep = hms(r["departure_time"] or r["arrival_time"])
                 arr = hms(r["arrival_time"] or r["departure_time"])
                 self.by_stop[r["stop_id"]].append((dep, arr, r["trip_id"], seq))
-        for lst in self.by_stop.values():
-            lst.sort()
+        for stop, lst in self.by_stop.items():
+            self.by_stop[stop] = sorted(e for e in lst if e[3] != self.last_seq[e[2]])
         ends = [r["end_date"] for r in self.calendar.values()]
         self.calendar_end = max(ends) if ends else None
 

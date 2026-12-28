@@ -16,6 +16,12 @@ class BuildTests(unittest.TestCase):
     def setUp(self):
         self.snapshot = build_snapshot(fixture.zip_bytes())
 
+    def test_a_trip_without_stop_times_is_left_out(self):
+        extra = fixture.FILES["trips.txt"] + "r1,weekday,empty,Nowhere\n"
+        built = build_snapshot(fixture.zip_bytes({"trips.txt": extra}))
+        self.assertNotIn("empty", built["trips"])
+        self.assertEqual({len(trip) for trip in built["trips"].values()}, {6})
+
     def test_last_stop_ends_the_trip_but_is_no_departure(self):
         self.assertNotIn("3", self.snapshot["departures"])
         self.assertEqual(self.snapshot["format"], 2)

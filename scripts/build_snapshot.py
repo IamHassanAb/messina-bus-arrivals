@@ -140,6 +140,8 @@ def build_snapshot(zip_bytes: bytes, status: dict | None = None,
         departure = seconds(r["departure_time"] or r["arrival_time"])
         arrival = seconds(r["arrival_time"] or r["departure_time"])
         departures.setdefault(r["stop_id"], []).append((departure, arrival, r["trip_id"], sequence))
+    # A trip that calls nowhere has no end to name, and no departure that could mention it.
+    trips = {trip_id: trip for trip_id, trip in trips.items() if trip_id in last_sequence}
     # Same order as the Python reference, so ties list identically.
     departures = {stop: [[d, trip, seq] for d, _, trip, seq in sorted(entries)]
                   for stop, entries in sorted(departures.items())}
