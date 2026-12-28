@@ -8,7 +8,7 @@ Status: draft v0.2 · 2026-12-26 · Base path `/api/v1`. JSON over HTTPS, read-o
 
 | Method and path | Purpose | Cache |
 |---|---|---|
-| `GET /stops` | All stops: `id`, `name`, `lat`, `lon`, `routes[]`. `name` is the feed's `stop_desc` | Long (the frontend may cache it for hours) |
+| `GET /stops` | All stops: `id`, `name`, `lat`, `lon`, `routes[]`. `name` is the feed's `stop_desc`, repaired as in [DATA-CONTRACT.md](DATA-CONTRACT.md) | Long (the frontend may cache it for hours) |
 | `GET /stops/{id}` | One stop | Long |
 | `GET /stops/nearby?lat=&lon=&radius_m=&limit=` | Nearest stops, with distance | None |
 | `GET /stops/{id}/arrivals?limit=8` | Next arrivals, live where available | 15 s |

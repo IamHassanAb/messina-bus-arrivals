@@ -27,7 +27,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 017 | No separate cache service; the API caches in-process | Deferred (022) | One instance, so an in-process cache is enough; drops Key Value |
 | 018 | Open source, best effort; code under a permissive licence | Accepted; MIT chosen 2026-12-27 | Owner has no operations resources |
 | 019 | Configuration and kill switches only by environment variables | Changed (022): the kill switch is `config.json` | Removes the config and health tables |
-| 020 | Stop display name is the feed's `stop_desc`; no registry enrichment | Accepted | `stop_desc` is present on all 1,490 stops and readable; avoids a data source with an unclear licence |
+| 020 | Stop display name is the feed's `stop_desc`, with its bad expansions ("Mestat. SSina") undone; no registry enrichment | Accepted | `stop_desc` is present on all 1,490 stops and readable; avoids a data source with an unclear licence |
 | 021 | Keep Render awake with a free uptime monitor; no own domain or CDN | Moot (022) | One tool does keep-awake and downtime alerts; avoids cost and DNS work |
 | 022 | Static-first: GitHub Pages plus a daily build, with the browser computing arrivals and calling BusOne directly | **Accepted** 2026-12-27 | BusOne allows browser calls (CORS tested); removes every service we would have to keep running. See [PROPOSAL-static-first](PROPOSAL-static-first.md) |
 | 023 | No app builders; the app is built in this repository with Claude Code | Accepted | Keeps the code and hosting free of a vendor; see [OPTIONS](OPTIONS.md) |

@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fixture  # noqa: E402
 import parity  # noqa: E402  (also puts scripts/ on the path)
-from build_snapshot import GateError, build_snapshot, check_not_expired  # noqa: E402
+from build_snapshot import GateError, build_snapshot, check_not_expired, stop_name  # noqa: E402
 
 
 class BuildTests(unittest.TestCase):
@@ -24,6 +24,28 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(self.snapshot["calendar"]["weekday"], ["1111100", "2026-01-01", "2026-12-31"])
         self.assertEqual(self.snapshot["calendar_dates"]["2026-12-08"], {"weekday": 2, "sunday": 1})
         self.assertEqual(self.snapshot["meta"]["valid_to"], "2026-12-31")
+
+    def test_bad_expansions_in_stop_names_are_undone(self):
+        names = {
+            "Via Rostat. SSo da Mestat. SSina": "Via Rosso da Messina",
+            "Viale Regina Margherita - Ostat. SServatorio": "Viale Regina Margherita - Osservatorio",
+            "Mili Moleti- Stazione FFstat. SS Galati": "Mili Moleti- Stazione FFSS Galati",
+            "Via Annunziata 85 - chiesa stat. SSant. Annunziata": "Via Annunziata 85 - chiesa SS. Annunziata",
+            "Deposito ATM st. pr. SPA": "Deposito ATM SpA",
+            "Palast. pr. SPort UniMe": "Palasport UniMe",
+            "Viale Europa- Ost. pr. SP. Piemonte": "Viale Europa- Osp. Piemonte",
+            "Via st. pr. SPerone Alto": "Via Sperone Alto",
+            "Viale Stagno D'Alcontres - ponte st. pr. SP": "Viale Stagno D'Alcontres - ponte SP",
+            "Tono - bivio FaroSuperiore ": "Tono - bivio Faro Superiore",
+            # Real roads keep their numbers.
+            "Rodia - stat. SS113 - Km 27 -800": "Rodia - stat. SS113 - Km 27 -800",
+            "st. pr. SP45 Curcuraci": "st. pr. SP45 Curcuraci",
+            "st. pr. SP. 42- fer. 1": "st. pr. SP. 42- fer. 1",
+        }
+        for source, repaired in names.items():
+            with self.subTest(source):
+                self.assertEqual(stop_name({"stop_desc": source, "stop_name": "short"}), repaired)
+        self.assertEqual(stop_name({"stop_desc": "", "stop_name": "V. Rosso "}), "V. Rosso")
 
     def test_provisional_comes_from_status(self):
         status = {"calendar": {"provisional": True}}
