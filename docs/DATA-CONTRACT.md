@@ -69,10 +69,20 @@ Join on trip, service date (`start_date`) and `stop_sequence`, so today's predic
 
 A bus is shown if its trip calls at the chosen place and `current_stop_sequence` is not past that call. A bus with no `current_stop_sequence` is left out, because there is no telling whether it has gone by. In one sample on 27 Dec, 4 of 12 had none.
 
+## Notices
+
+`wss://proxy.busone.app/messina/ws`, open only while a stop and the map are on a visible page. BusOne sends a line of JSON when a feed changes, often more than once:
+
+```json
+{ "type": "vehicle_positions", "timestamp": 1798420364, "count": 4 }
+```
+
+A `vehicle_positions` notice with a `timestamp` newer than the positions held fetches them, at most every 5 s. Other types are ignored: live times keep their 30 s check. The page sends nothing. If the connection drops it is opened again after 5 s, then 10 s and so on up to a minute, and the 30 s check goes on meanwhile.
+
 ## Config file
 
 ```json
 { "live_overlay": true }
 ```
 
-`false` turns live data off for everyone on their next load. It is the kill switch. With it off, the page sends nothing to BusOne, for times or positions.
+`false` turns live data off for everyone on their next load. It is the kill switch. With it off, the page sends nothing to BusOne, for times or positions, and opens no connection for notices.

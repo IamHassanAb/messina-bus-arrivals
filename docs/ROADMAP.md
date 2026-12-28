@@ -33,7 +33,7 @@ Released 2026-12-28; the checks on real phones below are still to do. The step-b
 Done when: every page is online and the bus app does all that 0.1 did.
 
 ## 0.3.0: install and favourites
-- First, right after 0.2.0: hear from BusOne's WebSocket (`/messina/ws`) when new data is published and fetch it then, instead of every 30 s. It falls back to the 30 s check if the connection drops, and the Privacy page changes with it. Buses still move only as often as they report their position.
+- First, right after 0.2.0 (built, decision 034): hear from BusOne's WebSocket (`/messina/ws`) when new bus positions are published and fetch them then, with the 30 s check underneath. Buses still move only as often as they report their position.
 - A manifest and service worker for `/app/` only: it installs as an app and the timetable works offline. Live data is never cached. Other pages can still be added by hand; no browser lets a site prevent that.
 - Favourite stops, saved on the device.
 

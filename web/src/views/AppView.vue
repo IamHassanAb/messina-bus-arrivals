@@ -1,6 +1,6 @@
 <script setup>
 // The bus app: connects the timetable, the live feed, the map and the parts of the page.
-import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue';
 import DepartureList from '../components/DepartureList.vue';
 import LiveStatus from '../components/LiveStatus.vue';
 import NearbyStops from '../components/NearbyStops.vue';
@@ -90,8 +90,28 @@ watch(buses, (list) => {
   map.value.fit(placeOf(stopId.value), [nextBus(list, stopId.value, soon)]);
 });
 
+let stopWatching = null;
+
+/** Hears of new bus positions only while there is a stop and its map on a page in sight. */
+function watchBuses() {
+  const wanted = !document.hidden && Boolean(stopId.value) && mapVisible();
+  if (wanted === Boolean(stopWatching)) return;
+  if (wanted) {
+    stopWatching = feed.watchVehicles(tick);
+  } else {
+    stopWatching();
+    stopWatching = null;
+  }
+}
+onMounted(() => document.addEventListener('visibilitychange', watchBuses));
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', watchBuses);
+  stopWatching?.();
+});
+
 /** Fetches the feed while a stop is on screen. */
 async function update() {
+  watchBuses();
   if (document.hidden || !stopId.value) return;
   const requests = [feed.refresh()];
   if (mapVisible()) requests.push(feed.refreshVehicles());
