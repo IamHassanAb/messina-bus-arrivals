@@ -33,6 +33,7 @@ The step-by-step plan is [PLAN-0.2.0](PLAN-0.2.0.md).
 Done when: every page is online and the bus app does all that 0.1 did.
 
 ## 0.3.0: install and favourites
+- First, right after 0.2.0: hear from BusOne's WebSocket (`/messina/ws`) when new data is published and fetch it then, instead of every 30 s. It falls back to the 30 s check if the connection drops, and the Privacy page changes with it. Buses still move only as often as they report their position.
 - A manifest and service worker for `/app/` only: it installs as an app and the timetable works offline. Live data is never cached. Other pages can still be added by hand; no browser lets a site prevent that.
 - Favourite stops, saved on the device.
 
