@@ -388,7 +388,7 @@ describe('stop page', () => {
       navigator.geolocation.getCurrentPosition = (found) => found(fix(38.19, 2000));
       navigator.geolocation.watchPosition = (found) => { setTimeout(() => found(fix(38.199, 15)), 100); return 1; };
       const real = window.setTimeout; window.setTimeout = (run, ms, ...rest) => real(run, ms === 30000 ? 500 : ms, ...rest);`;
-    await open('', { ready: `document.getElementById('start') !== null`, before: stub }, 'location-test.html');
+    await open('', { ready: `document.querySelector('#start[data-ready]') !== null`, before: stub }, 'location-test.html');
     const result = () => js(`document.getElementById('result').textContent`);
     await js(`document.getElementById('start').click()`);
     await until(`document.getElementById('result').textContent.includes('Done.')`, 'the results');
@@ -404,6 +404,20 @@ describe('stop page', () => {
       expression: `axe.run().then(({ violations }) => violations.map((v) => v.id))`, awaitPromise: true, returnByValue: true,
     });
     assert.deepEqual(audit.result.value, []);
+    assert.deepEqual(errors, []);
+  });
+
+  it('stops the location test at once when location is refused, and can start again', async () => {
+    const stub = `
+      window.asked = 0;
+      navigator.geolocation.getCurrentPosition = (found, refused) => { window.asked++; refused({ code: 1, PERMISSION_DENIED: 1, message: 'denied' }); };
+      navigator.geolocation.watchPosition = () => { window.asked++; return 1; };`;
+    await open('', { ready: `document.querySelector('#start[data-ready]') !== null`, before: stub }, 'location-test.html');
+    for (const times of [1, 2]) {
+      await js(`document.getElementById('start').click()`);
+      await until(`document.getElementById('state').textContent === 'Done. No position at all.'`, 'the end', 5000);
+      assert.equal(await js('window.asked'), times); // no rough request or watch after a refusal
+    }
     assert.deepEqual(errors, []);
   });
 
