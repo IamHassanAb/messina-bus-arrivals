@@ -1238,8 +1238,13 @@ describe('stop page', () => {
   const offered = () => js(`[...document.querySelectorAll('#suggestions button span:first-child')].map((name) => name.textContent)`);
   const choose = async (box, value, name) => {
     await fill(box, value);
-    await until(`[...document.querySelectorAll('#suggestions span:first-child')].some((s) => s.textContent === ${JSON.stringify(name)})`, name);
-    await js(`[...document.querySelectorAll('#suggestions button')].find((b) => b.firstElementChild.textContent === ${JSON.stringify(name)}).click()`);
+    // Pick by number, so that no text is pasted into the page's code.
+    let at = -1;
+    for (const end = Date.now() + 20000; at < 0; at = (await offered()).indexOf(name)) {
+      assert.ok(Date.now() < end, `${name} was not offered`);
+      await sleep(50);
+    }
+    await js(`document.querySelectorAll('#suggestions button')[${Number(at)}].click()`);
   };
   const cards = () => js(`[...document.querySelectorAll('article.journey')].map((card) => card.innerText.replace(/\\s+/g, ' '))`);
   const note = () => text('#journey-note');
@@ -1267,7 +1272,7 @@ describe('stop page', () => {
     await card();
     await until(`document.querySelector('article.journey').textContent.includes('late')`, 'the live times');
     const [first] = await cards();
-    assert.match(first, /1 change .*8 towards Port .*Alpha Street live · 3 min late .*Beta Square .*42 towards Depot .*Beta Square scheduled .*Omega Depot/);
+    assert.match(first, /1 change .*8 towards Port .*Alpha Street live · 3 min late .*Beta Square (live|scheduled).*42 towards Depot .*Beta Square scheduled .*Omega Depot/);
     assert.equal(await js('location.search'), ''); // neither end goes into the address
     assert.equal(await js(`document.getElementById('to-box').value`), 'Omega Depot');
     assert.deepEqual(errors, []);
@@ -1278,9 +1283,23 @@ describe('stop page', () => {
     await choose('to', 'omega', 'Omega Depot');
     await card();
     await click('article.journey button.to-stop');
-    await until(`location.search.startsWith('?stop=')`, 'the stop to open');
+    await until(`location.search === '?stop=1'`, 'the stop to open'); // Alpha Street, where the bus is boarded
     assert.equal(await js(`document.getElementById('mode-departures').getAttribute('aria-pressed')`), 'true');
-    assert.ok(await js(`document.querySelector('#stop h2') !== null`));
+    assert.equal(await text('#stop h2'), 'Alpha Street');
+    assert.deepEqual(errors, []);
+  });
+
+  it('keeps the ways when live position stops under them', async () => {
+    await directions({ journeys: true, location: AT_ALPHA });
+    await mapReady();
+    await click('#live');
+    await until(`document.querySelector('.directions [role=status]').textContent === 'Showing your live position.'`, 'the position');
+    await choose('to', 'omega', 'Omega Depot');
+    await card();
+    await click('#map-toggle'); // hiding the map switches live position off
+    await until(`document.getElementById('show-map') !== null`, 'the map to be hidden');
+    await sleep(200);
+    assert.ok((await cards()).length);
     assert.deepEqual(errors, []);
   });
 
@@ -1337,7 +1356,7 @@ describe('stop page', () => {
     await choose('from', 'alpha', 'Alpha Street');
     await choose('to', 'beta', 'Beta Square');
     // The first bus, five minutes away, is cancelled: the next is the one fifteen minutes away.
-    await until(`document.querySelector('article.journey')?.textContent.includes('Leave in 1')`, 'the later bus');
+    await until(`document.querySelector('article.journey')?.textContent.match(/Leave in 1[345] min/)`, 'the later bus');
     assert.equal((await cards()).length, 1);
     assert.deepEqual(errors, []);
   });
@@ -1367,16 +1386,29 @@ describe('stop page', () => {
   it('takes an end of the journey from a tap on the map, showing the map if it was hidden', async () => {
     await directions({ location: AT_ALPHA });
     await mapReady();
+    // Two chosen ends frame the map, so its middle is half way between them.
+    await choose('from', 'alpha', 'Alpha Street');
+    await choose('to', 'beta', 'Beta Square');
+    await card();
+    await sleep(1500);
     await click('#map-toggle');
     await until(`document.getElementById('show-map') !== null`, 'the map to be hidden');
     await fill('to', '');
     await until(`document.getElementById('pick-map') !== null`, 'the shortcut');
     await click('#pick-map');
     await until(`document.getElementById('zoom-hint').textContent === 'Tap where you want to go'`, 'the hint');
-    // The keyboard's way of tapping: Enter takes the middle of the map.
-    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
-    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    // The keyboard's way of tapping: Enter takes the middle of the map. From far out the first
+    // Enter only comes closer, as a first tap does; the second takes the point.
+    const enter = async () => {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    };
+    await enter();
+    await sleep(1500);
+    await enter();
     await until(`document.getElementById('to-box').value === 'Point on the map'`, 'the point');
+    // Half way is nearer on foot than by bus, so only the walk is offered.
+    await until(`/about [567] min/.test(document.getElementById('walk-all')?.textContent)`, 'the walk to half way');
     assert.deepEqual(errors, []);
   });
 

@@ -52,6 +52,7 @@ const summary = computed(() => {
             <span class="when">{{ stopTime(leg.off) }}</span>
             <button type="button" class="to-stop" @click="$emit('choose', leg.to)">{{ stops[leg.to][0] }}</button>
           </p>
+          <p class="details" :class="{ live: leg.off.live }">{{ state(leg.off) }}</p>
         </template>
       </li>
     </ol>

@@ -1,6 +1,7 @@
 // Live times over a journey, and what is said when there is none (docs/JOURNEY-RULES.md).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { duration, stopDetails } from '../web/src/lib/format.js';
 import { noJourney, withLive } from '../web/src/lib/journey.js';
 import { cancelledTrips, indexFeed } from '../web/src/lib/live.js';
 
@@ -51,6 +52,9 @@ assert.deepEqual(cancelledTrips(null), []);
 assert.deepEqual(read(feed(['a', [{ stop_sequence: 5, schedule_relationship: 'SKIPPED' }]])).trouble,
   ['Line 1 will miss out one of these stops.']);
 
+// An early bus that cannot be walked to any more.
+assert.deepEqual(read(feed(['a', [stop(2, 36060)]])).trouble, ['Line 1 is running early and may be gone before you get there.']);
+
 // A predicted time already past says nothing.
 assert.equal(read(feed(['a', [stop(2, 35800)]])).legs[1].on.live, false);
 
@@ -66,6 +70,11 @@ assert.match(noJourney({ ...none, timetable: 'none' }), /^There is no timetable 
 assert.match(noJourney({ ...none, walk: { secs: 60 } }), /sooner than walking/);
 assert.match(noJourney({ ...none, stopsNear: false }), /no bus stop within 1.5 km/);
 assert.match(noJourney(none), /between now and tomorrow night/);
+
+assert.deepEqual([duration(10), duration(1980), duration(3900), duration(7200)], ['1 min', '33 min', '1 h 5 min', '2 h']);
+assert.equal(stopDetails({ id: '7', lines: ['8'], ending: ['42'], towards: ['Port'] }), 'line 8 · last stop of line 42 · Towards Port · stop 7');
+assert.equal(stopDetails({ id: '7', lines: [], ending: ['8', '42'], towards: [] }), 'last stop of lines 8, 42 · stop 7');
+assert.equal(stopDetails({ id: '7', lines: [], ending: [], towards: [] }), 'End of the line · stop 7');
 
 // The places offered as destinations are each named once and lie in Messina.
 const places = JSON.parse(readFileSync(new URL('../web/src/data/landmarks.json', import.meta.url), 'utf-8'));

@@ -26,7 +26,7 @@ const { drawn, moving } = useDrawing();
     <div class="tiles">
       <section class="tile">
         <h2>Your location</h2>
-        <p>Used in your browser to find the stops near you and to work out directions, along with any start and destination you pick. The app does not send them. The map then centres on you, so the map images it loads show roughly where you are. If you switch on live position, it is followed only while the page is in sight and is not kept; the map images loaded on the way show roughly your path.</p>
+        <p>Used in your browser to find the stops near you and to work out directions, along with any start and destination you pick. The app does not send them. The map then moves to show you, or the start and destination, so the map images it loads show roughly where those are. If you switch on live position, it is followed only while the page is in sight and is not kept; the map images loaded on the way show roughly your path.</p>
       </section>
       <section class="tile">
         <h2>Live times</h2>

@@ -52,7 +52,7 @@ defineExpose({
   select: (place) => map?.select(place),
   showUser: (...position) => map?.showUser(...position),
   showBuses: (list) => map?.showBuses(list),
-  showEnds: (ends) => map?.showEnds(ends),
+  showEnds: (ends, fit) => map?.showEnds(ends, fit),
   fit: (place, list) => map?.fit(place, list),
   resize: () => map?.resize(),
 });
