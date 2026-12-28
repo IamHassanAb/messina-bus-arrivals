@@ -1,7 +1,7 @@
 <script setup>
 // One side of a road: where it goes and its next buses.
 import RouteBadge from './RouteBadge.vue';
-import { clock, lateness } from '../lib/format.js';
+import { clock, isEstimate, lateness } from '../lib/format.js';
 
 defineProps({
   heading: { type: String, required: true },
@@ -12,8 +12,7 @@ defineProps({
 });
 defineEmits(['more']);
 
-// A wide uncertainty means a modelled time, so it is marked as approximate.
-const timeOf = (departure) => (departure.live && departure.uncertainty > 60 ? '≈ ' : '')
+const timeOf = (departure) => (isEstimate(departure) ? '≈ ' : '')
   + clock(departure.expected) + (departure.expected >= 86400 ? ' tomorrow' : '');
 </script>
 

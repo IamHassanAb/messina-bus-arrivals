@@ -1,7 +1,7 @@
 // Checks web/src/lib/format.js and board.js, the words and lists the page shows.
 import assert from 'node:assert/strict';
 import { arrivalsAt, warnings } from '../web/src/lib/board.js';
-import { clock, lateness, rounded, shortList, towards } from '../web/src/lib/format.js';
+import { clock, isEstimate, lateness, rounded, shortList, towards } from '../web/src/lib/format.js';
 
 assert.deepEqual([clock(0), clock(90061), clock(-60)], ['00:00', '01:01', '23:59']);
 assert.deepEqual([0, 180, -120].map((late) => lateness({ expected: 1000 + late, secs: 1000 })),
@@ -32,3 +32,8 @@ assert.deepEqual(warnings({ ...snapshot, meta: { valid_to: '2027-01-02', provisi
 const now = { date: '2026-12-01', secs: 36060 };
 assert.deepEqual(arrivalsAt(snapshot, null, '1', now, 0).map((d) => [d.serviceDate, d.live]), [['2026-12-02', false]]);
 assert.deepEqual(arrivalsAt(snapshot, null, '1', { ...now, secs: 35000 }, 0, { hours: 1 }).map((d) => d.secs), [36000]);
+
+// Only a live time with a wide uncertainty is marked as approximate.
+assert.equal(isEstimate({ live: true, uncertainty: 600 }), true);
+assert.equal(isEstimate({ live: true, uncertainty: 30 }), false);
+assert.equal(isEstimate({ live: false, uncertainty: null }), false);

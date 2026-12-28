@@ -24,8 +24,7 @@ button.bus { min-width: 2.2rem; min-height: 0; padding: .2rem .45rem; font: 600 
 button.bus i { position: absolute; left: 50%; top: 50%; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 9px solid; }
 .maplibregl-popup-content { color: #111; }
 .warning { border: 1px solid var(--warm); border-radius: 4px; padding: .5rem .75rem; font-size: 13px; }
-footer, #built { font-size: 12px; color: var(--muted); }
-footer p { margin: .4rem 0; }
+#built { font-size: 12px; color: var(--muted); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
 .find { display: flex; gap: .5rem; }
@@ -41,28 +40,58 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #close-by ul { margin: .25rem 0; }
 .details { font-size: 12px; color: var(--muted); margin: 0; }
 
-/* The header of every page. On a narrow screen the pages get a row of their own. */
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; padding: .4rem 1rem; border-bottom: 1px solid var(--line); }
-header .brand { margin: 0; font: 600 1.15rem var(--display); }
-nav { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
-nav a { display: inline-flex; align-items: center; min-height: 36px; color: var(--muted); font-size: 13px; text-decoration: none; border-bottom: 2px solid transparent; }
+/* The header of every page: one row, or two on a phone. */
+header { border-bottom: 1px solid var(--line); }
+header .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'brand theme' 'nav nav'; align-items: center; max-width: var(--page-width); margin: 0 auto; padding: 0 var(--page-margin); }
+header .brand { grid-area: brand; justify-self: start; margin: 0; font: 600 1.15rem var(--display); white-space: nowrap; }
+header .brand a { display: inline-flex; align-items: center; min-height: 40px; color: var(--ink); text-decoration: none; }
+nav { grid-area: nav; display: flex; flex-wrap: wrap; column-gap: clamp(16px, 5.5vw, 24px); }
+nav a { display: inline-flex; align-items: center; min-height: 40px; color: var(--muted); font-size: 13px; text-decoration: none; border-bottom: 2px solid transparent; }
+nav a:hover { color: var(--ink); }
 nav a[aria-current='page'] { color: var(--ink); font-weight: 600; border-bottom-color: var(--warm-solid); }
-.tools { display: flex; gap: .5rem; }
-header button { font-size: 12px; background: transparent; }
-@media (max-width: 720px) {
-  nav { order: 3; width: 100%; justify-content: space-between; }
+/* A quiet switch: the pages matter more. */
+#theme-toggle { grid-area: theme; display: inline-flex; align-items: center; gap: .4rem; margin-right: -.5rem; padding: .4rem .5rem; border-color: transparent; background: transparent; color: var(--muted); font-size: 12px; }
+#theme-toggle:hover { color: var(--ink); border-color: var(--line); }
+#theme-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 600px) {
+  header .bar { grid-template-columns: auto 1fr auto; grid-template-areas: 'brand nav theme'; column-gap: 2rem; min-height: 56px; }
+  nav a { margin-top: 2px; } /* so the words sit level with the name, the line below them */
 }
-@media (pointer: coarse) {
-  nav a { min-height: 44px; }
+@media (min-width: 600px) and (max-height: 500px) {
+  header .bar { min-height: 48px; }
 }
 
+/* The footer of every page. */
+.site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.5; }
+.site-footer .inner { display: grid; gap: 18px; max-width: var(--page-width); margin: 0 auto; padding: 24px var(--page-margin) 20px; }
+.site-footer p { margin: 0; }
+.site-footer .links { display: grid; grid-template-columns: repeat(2, max-content); justify-content: start; align-content: start; column-gap: 32px; margin: 0; }
+.site-footer li { display: block; padding: 0; border: 0; }
+.site-footer .links a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink); text-decoration: none; }
+.site-footer .links a:hover { color: var(--warm); text-decoration: underline; }
+.site-footer .credits { display: grid; gap: 8px; align-content: start; }
+.site-footer .meta { border-top: 1px solid var(--line); padding-top: 14px; font-size: 12px; }
+@media (min-width: 760px) {
+  .site-footer:not(.compact) .inner { grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1.4fr); column-gap: 48px; }
+  .site-footer:not(.compact) .inner { padding-top: 32px; }
+  .site-footer:not(.compact) .links { grid-template-columns: max-content; margin-top: -6px; } /* level with the words beside it */
+  .site-footer:not(.compact) .meta { grid-column: 1 / -1; }
+}
+/* The short one, at the end of the map screen's panel. */
+.site-footer.compact { margin-top: 1rem; font-size: 12px; }
+.site-footer.compact .inner { gap: 8px; padding: 14px 0 0; }
+.site-footer.compact .meta { border: 0; padding: 0; }
+
 /* The app page: the map stays put and only the panel beside or below it scrolls. */
+header.full .bar { max-width: none; padding: 0 1rem; }
 #root { display: contents; }
 body.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 .app main { flex: 1; min-height: 0; overflow-y: auto; width: 100%; padding-top: .75rem; }
 #map-area { position: relative; flex: none; height: 42dvh; }
 #map { position: absolute; inset: 0; }
-#zoom-hint { position: absolute; left: 50%; top: .5rem; transform: translateX(-50%); margin: 0; padding: .4rem .8rem; border-radius: 1rem; background: #000c; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
+#map-toggle.on-map { position: absolute; left: .5rem; top: .5rem; z-index: 1; font-size: 12px; box-shadow: 0 1px 4px #0006; }
+#show-map { margin-bottom: .75rem; }
+#zoom-hint { position: absolute; left: 50%; top: 4rem; transform: translateX(-50%); margin: 0; padding: .4rem .8rem; border-radius: 1rem; background: #000c; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
 .map-collapsed #map-area, .typing #map-area { display: none; }
 
 @media (pointer: coarse) {

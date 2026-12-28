@@ -18,6 +18,9 @@
   --on-warm: #241b2b;
   --display: Fraunces, Georgia, serif;
   --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  /* Header, content and footer share these edges. */
+  --page-width: 1140px;
+  --page-margin: clamp(16px, 4vw, 40px);
 }
 /* Set by the light/dark switch; without it the device decides. */
 :root[data-theme='light'] { color-scheme: light; }

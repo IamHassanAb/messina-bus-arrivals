@@ -34,7 +34,7 @@ onMounted(() => {
       if (gone) return;
       drawing = create(canvas.value, names.value, {
         sections: () => [...document.querySelectorAll('.stage')],
-        covered: () => [...document.querySelectorAll('header, .stage > *, footer')],
+        covered: () => [...document.querySelectorAll('header, .stage > *, #motion, footer')],
         moving: props.moving,
       });
     } catch (error) {
