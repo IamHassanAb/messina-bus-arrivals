@@ -9,6 +9,8 @@ const DRAWINGS = {
   privacy: () => import('../scene/privacyScene.js'),
 };
 
+const WAIT_MS = 15000; // then the page goes on without the drawing
+
 const props = defineProps({
   view: { type: String, required: true },
   moving: { type: Boolean, required: true },
@@ -19,11 +21,16 @@ const canvas = ref(null);
 const names = ref(null);
 let drawing = null;
 let gone = false;
+let timer;
 
 onMounted(() => {
   const start = async () => {
     try {
-      const { create } = await DRAWINGS[props.view]();
+      const late = new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('The drawing took too long to arrive.')), WAIT_MS);
+      });
+      const { create } = await Promise.race([DRAWINGS[props.view](), late]);
+      clearTimeout(timer);
       if (gone) return;
       drawing = create(canvas.value, names.value, {
         sections: () => [...document.querySelectorAll('.stage')],
@@ -41,6 +48,7 @@ onMounted(() => {
 watch(() => props.moving, (value) => drawing?.setMoving(value));
 onBeforeUnmount(() => {
   gone = true;
+  clearTimeout(timer);
   drawing?.remove();
 });
 </script>

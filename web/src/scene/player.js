@@ -1,5 +1,5 @@
 // What every drawing needs: a renderer that follows its canvas and the theme, motion that can be
-// paused, nothing drawn in a hidden tab, and place names held over the drawing.
+// paused, nothing drawn while it cannot be seen, and place names held over the drawing.
 import * as THREE from 'three';
 
 /**
@@ -15,6 +15,7 @@ export function createPlayer(canvas, { kit, moving, settling = () => false, draw
   let last = 0;
   let request = 0;
   let dirty = true; // something changed since the last drawing
+  let onScreen = true; // false once the page is scrolled past the drawing
 
   function repaint() {
     kit.paint();
@@ -31,13 +32,14 @@ export function createPlayer(canvas, { kit, moving, settling = () => false, draw
   /** Something changed, so draw again; restarts the loop if it had stopped. */
   function changed() {
     dirty = true;
-    if (request || document.hidden) return;
+    if (request || document.hidden || !onScreen) return;
     last = performance.now();
     schedule();
   }
 
   function frame(now) {
     request = 0;
+    if (!onScreen) return;
     const dt = Math.max(0, Math.min((now - last) / 1000, .05));
     last = now;
     const gliding = settling();
@@ -58,12 +60,17 @@ export function createPlayer(canvas, { kit, moving, settling = () => false, draw
 
   const resized = new ResizeObserver(size);
   const themed = new MutationObserver(repaint);
+  const seen = new IntersectionObserver((entries) => {
+    onScreen = entries.at(-1).isIntersecting;
+    if (onScreen) changed();
+  });
 
   return {
     changed,
     /** Call once the drawing is ready to be shown. */
     start() {
       resized.observe(canvas);
+      seen.observe(canvas);
       themed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       system.addEventListener('change', repaint);
       document.addEventListener('visibilitychange', run);
@@ -80,6 +87,7 @@ export function createPlayer(canvas, { kit, moving, settling = () => false, draw
       cancelAnimationFrame(request);
       resized.disconnect();
       themed.disconnect();
+      seen.disconnect();
       system.removeEventListener('change', repaint);
       document.removeEventListener('visibilitychange', run);
       renderer.dispose();

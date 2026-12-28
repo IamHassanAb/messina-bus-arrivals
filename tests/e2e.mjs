@@ -578,6 +578,29 @@ describe('stop page', () => {
     });
   }
 
+  it('stops drawing once the drawing is scrolled out of sight', async () => {
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 600, deviceScaleFactor: 1, mobile: true });
+    await open('', { ready: loaded, before: countDraws }, 'privacy/');
+    await until('window.draws > 0', 'the drawing', 40000);
+    await js(`scrollTo({ top: 100000, behavior: 'instant' })`);
+    await sleep(500);
+    assert.equal(await drawsIn(1000), 0, 'out of sight');
+    await js(`scrollTo({ top: 0, behavior: 'instant' })`);
+    await until(`document.querySelector('.art').getBoundingClientRect().top < innerHeight`, 'the drawing in sight');
+    await sleep(500);
+    assert.ok(await drawsIn(1000) > 0, 'back in sight');
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  });
+
+  it('goes on without a drawing that never arrives', async () => {
+    await send('Fetch.enable', { patterns: [{ urlPattern: '*privacyScene-*' }] }); // held, and never let go
+    await open('', { ready: loaded }, 'privacy/');
+    await until(`document.querySelector('.art') === null`, 'the box to go', 30000);
+    await send('Fetch.disable');
+    assert.equal(await js(`document.querySelectorAll('main h2').length`), 6);
+    assert.deepEqual(errors, []);
+  });
+
   for (const [path, file, headings] of DRAWN) {
     const name = path.slice(0, -1) || 'home';
     it(`has a complete ${name} page where the browser cannot draw`, async () => {
