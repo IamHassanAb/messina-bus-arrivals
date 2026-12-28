@@ -69,7 +69,7 @@ Publishing with these workflows has not been tried yet.
 ## What leaves the phone
 | To | What | When |
 |---|---|---|
-| BusOne | Requests for live times and bus positions, naming this project and the page's address | Every 30 s while a stop is on screen; positions only while the map is shown |
+| BusOne | Requests for live times and bus positions, naming this project and the page's address; a connection held open while the map is shown, over which nothing is sent | Every 30 s while a stop is on screen; positions only while the map is shown, and also when BusOne says there are new ones |
 | OpenFreeMap | Requests for the map images around what you look at | While the map is used |
 
 As with any website, these services see your IP address. Your location is used in the browser to find nearby stops and is not sent by the app, but the map tiles it then loads show roughly where you are looking. There are no accounts, cookies or analytics.

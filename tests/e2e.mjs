@@ -249,8 +249,8 @@ describe('stop page', () => {
 
   const fetched = (feed) => `window.busoneCalls.filter((url) => url.includes('${feed}')).length`;
   const openLines = 'window.sockets.filter((socket) => socket.open).length';
-  const watching = async () => {
-    await open('?stop=1');
+  const watching = async (options = {}) => {
+    await open('?stop=1', options);
     await until('window.sockets.length === 1', 'the connection', 40000);
     await until(`${fetched('vehicle-positions')} === 1`, 'the first positions');
   };
@@ -272,6 +272,16 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('fetches what a notice announced once the gap between fetches is over', async () => {
+    await watching();
+    // At once, so inside the 5 s gap, and said only once.
+    await js(`window.sockets[0].say({ type: 'vehicle_positions', timestamp: Math.floor(Date.now() / 1000) + 60, count: 1 })`);
+    await sleep(1000);
+    assert.equal(await js(fetched('vehicle-positions')), 1);
+    await until(`${fetched('vehicle-positions')} === 2`, 'the announced positions', 10000);
+    assert.deepEqual(errors, []);
+  });
+
   it('closes the connection while the map or the page is out of sight', async () => {
     await watching();
     await click('#map-toggle');
@@ -290,6 +300,14 @@ describe('stop page', () => {
     await watching();
     await js(`window.sockets[0].open = false; window.sockets[0].onclose()`);
     await until(`window.sockets.length === 2 && ${openLines} === 1`, 'a new connection', 15000);
+    assert.deepEqual(errors, []);
+  });
+
+  it('gives up on a line that says nothing, and opens another', async () => {
+    // The minute of silence it allows, cut to half a second.
+    await watching({ before: `const real = window.setTimeout; window.setTimeout = (run, ms, ...rest) => real(run, ms === 60000 ? 500 : ms, ...rest);` });
+    await until(`window.sockets.length === 2`, 'a second connection', 15000);
+    assert.equal(await js('window.sockets[0].open'), false);
     assert.deepEqual(errors, []);
   });
 
