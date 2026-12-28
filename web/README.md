@@ -80,5 +80,6 @@ As with any website, these services see your IP address. Your location is used i
 - Vehicle numbers in BusOne's feed come from a feed published by Annacati under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); this app does not show them.
 - Map: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org), data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - Map library: [MapLibre GL JS](https://maplibre.org).
+- The licences of the libraries and fonts in the built site are in `third-party-licences.txt`, which the build writes and the footer links.
 
 The code is under the [MIT licence](../LICENSE), which does not cover any of the data above. This is not an official ATM app.
