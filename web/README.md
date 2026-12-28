@@ -33,6 +33,7 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 | `src/lib/places.js` | Pairs the two sides of a road; finds nearby places |
 | `src/lib/search.js` | Finds stops by name, number or line |
 | `src/lib/locate.js` | Waits for a position worth using, for "Near me" |
+| `src/lib/track.js` | Follows the position while live position is on |
 | `src/map/stopMap.js` | The map |
 | `public/data/snapshot.json` | The timetable; built, not committed |
 | `public/data/config.json` | Switches live data on or off |
@@ -75,7 +76,7 @@ Publishing with these workflows has not been tried yet.
 | BusOne | Requests for live times and bus positions, naming this project and the page's address; a connection held open while the map is shown, over which nothing is sent | Every 30 s while a stop is on screen; positions only while the map is shown, and also when BusOne says there are new ones |
 | OpenFreeMap | Requests for the map images around what you look at | While the map is used |
 
-As with any website, these services see your IP address. Your location is used in the browser to find nearby stops and is not sent by the app, but the map tiles it then loads show roughly where you are looking. There are no accounts, cookies or analytics.
+As with any website, these services see your IP address. Your location is used in the browser to find nearby stops and is not sent by the app, but the map tiles it then loads show roughly where you are looking, and with live position on, roughly your path. There are no accounts, cookies or analytics.
 
 ## Credits
 - Live data and timetable copy: [BusOne](https://busone.app) e fonte originale, non-commercial use only.

@@ -57,10 +57,11 @@ const zoomFor = (lat, radius) => Math.min(STOPS_ZOOM, Math.log2((78271.5 * Math.
 /**
  * `onTap` gets the places under a finger, nearest first (more than one only if they
  * can't be told apart). `onPlace` gets the spot picked while the user is setting their
- * position. `onZoom` is told whether stops are hidden.
+ * position. `onMoved` hears that the user has moved the map. `onZoom` is told whether stops are
+ * hidden.
  * Rejects if the library or WebGL is unavailable.
  */
-export async function createStopMap(container, places, { start, dark, onTap, onPlace, onZoom }) {
+export async function createStopMap(container, places, { start, dark, onTap, onPlace, onMoved, onZoom }) {
   const style = await backgroundStyle(dark);
   const map = new maplibregl.Map({
     container,
@@ -100,7 +101,8 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
       'circle-radius': 12, 'circle-color': chosen, 'circle-stroke-color': ring, 'circle-stroke-width': 3,
     }));
     map.addLayer(circle('user', 'user', {
-      'circle-radius': 8, 'circle-color': '#00a152', 'circle-stroke-color': ring, 'circle-stroke-width': 3,
+      'circle-radius': 8, 'circle-stroke-color': ring, 'circle-stroke-width': 3,
+      'circle-color': ['case', ['boolean', ['get', 'stale'], false], '#8a8f98', '#00a152'], // grey: no news
     }));
   }
   try {
@@ -122,7 +124,11 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
     else onPlace({ lat: at.lat, lon: at.lng });
   }
   // Without a pointer: the arrows move the map and Enter takes its middle.
-  map.getCanvas().addEventListener('keydown', ({ key }) => { if (placing && key === 'Enter') pick(map.getCenter()); });
+  map.getCanvas().addEventListener('keydown', ({ key }) => {
+    if (key.startsWith('Arrow')) onMoved();
+    else if (placing && key === 'Enter') pick(map.getCenter());
+  });
+  map.on('dragstart', onMoved);
 
   map.on('click', ({ point, lngLat, originalEvent }) => {
     if (originalEvent.target.closest?.('.bus')) return; // a bus was tapped, not a stop
@@ -222,14 +228,19 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
       container.classList.toggle('placing', on); // buses let the tap through: see base.css
       if (on) map.getCanvas().focus({ preventScroll: true }); // ready for the arrows and Enter
     },
-    /** The circle shows how sure the position is; the dot only goes with one that is usable. */
-    showUser(lat, lon, radius, exact) {
+    /**
+     * The circle shows how sure the position is; the dot only goes with one that is usable. The view
+     * is fitted to the circle, or only centred ('keep'), or left alone ('none').
+     */
+    showUser(lat, lon, radius, exact, { view = 'fit', stale = false } = {}) {
       const shown = radius <= WIDEST_SHOWN;
-      user = exact ? [{ lon, lat }] : [];
+      user = exact ? [{ lon, lat, stale }] : [];
       area.features = shown ? [disc(lat, lon, radius)] : [];
       map.getSource('user')?.setData(points(user));
       map.getSource('area')?.setData(area);
-      if (shown) map.easeTo({ center: [lon, lat], zoom: zoomFor(lat, radius) });
+      if (!shown || view === 'none') return;
+      if (view === 'keep' && map.isZooming()) return; // not to fight the user's fingers
+      map.easeTo({ center: [lon, lat], ...(view === 'fit' && { zoom: zoomFor(lat, radius) }) });
     },
     resize() { map.resize(); },
     remove() {

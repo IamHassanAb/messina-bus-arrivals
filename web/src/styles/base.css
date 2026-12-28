@@ -31,8 +31,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .find { display: flex; gap: .5rem; }
 .find input { flex: 1; min-width: 0; }
 .find button { flex: none; min-height: 44px; border: 0; background: var(--warm-solid); color: var(--on-warm); }
-#location-note { font-size: 13px; }
-#location-note:empty { display: none; }
+#location-note, #live-note { font-size: 13px; }
+#location-note:empty, #live-note:empty { display: none; }
 #stop h2 { margin: .9rem 0 .25rem; font-size: 1.35rem; }
 #stop ol { margin: .25rem 0; }
 #results li, #choices li, #close-by li { padding: 0; border: 0; }
@@ -96,6 +96,12 @@ body.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidd
 .on-map { position: absolute; left: .5rem; top: .5rem; z-index: 1; display: flex; gap: .5rem; }
 .on-map button { font-size: 12px; box-shadow: 0 1px 4px #0006; }
 .placing .bus { pointer-events: none; } /* the user may be standing where a bus is */
+/* Below the map's zoom buttons. */
+#live { position: absolute; right: 10px; top: 7rem; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; box-shadow: 0 1px 4px #0006; }
+#live svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#live .centre { fill: currentColor; }
+#live.on { color: var(--warm); border-color: var(--warm); }
+#live.following { background: var(--warm-solid); color: var(--on-warm); }
 #show-map { margin-bottom: .75rem; }
 #zoom-hint { position: absolute; left: 50%; top: 4rem; transform: translateX(-50%); margin: 0; padding: .4rem .8rem; border-radius: 1rem; background: #000c; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
 .map-collapsed #map-area, .typing #map-area { display: none; }
@@ -103,6 +109,7 @@ body.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidd
 @media (pointer: coarse) {
   button:not(.bus) { min-height: 44px; }
   .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  #live { top: 10rem; }
 }
 
 /* Laptops and tablets held sideways: a panel beside a full-height map. */

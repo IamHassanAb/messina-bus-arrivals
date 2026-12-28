@@ -84,6 +84,9 @@ class PageLogicTests(unittest.TestCase):
     def test_finding_the_position(self):
         self.run_script("check_locate.mjs")
 
+    def test_following_the_position(self):
+        self.run_script("check_track.mjs")
+
     def test_engine(self):
         self.run_script("check_engine.mjs")
 
