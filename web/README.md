@@ -11,7 +11,7 @@ npm ci
 python scripts/build_snapshot.py
 npm run dev
 ```
-Open the address it prints, then `/app/?stop=103` for one stop. `live-test.html` checks that the browser can reach the live feed. `npm run build` then `npm run preview` shows the site as it will be published.
+Open the address it prints, then `/app/?stop=103` for one stop. `live-test.html` checks that the browser can reach the live feed, and `location-test.html` shows what it reports as your position. `npm run build` then `npm run preview` shows the site as it will be published.
 
 To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the network address it prints. "Near me" needs HTTPS or `localhost`, so it won't work this way.
 
