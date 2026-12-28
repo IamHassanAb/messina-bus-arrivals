@@ -702,7 +702,7 @@ describe('stop page', () => {
   it('says when no new position has come', async () => {
     // The half minute of silence is cut short.
     await switchOn('', { before: `const later = window.setTimeout;
-      window.setTimeout = (run, ms, ...rest) => later(run, ms === 30000 ? 500 : ms, ...rest);` });
+      window.setTimeout = (run, ms, ...rest) => later(run, ms > 29000 && ms <= 30000 ? 500 : ms, ...rest);` });
     await until(`document.getElementById('live-note').textContent === 'Still waiting for your position.'`, 'the wait');
     await js(ALPHA);
     await until(`document.getElementById('live-note').textContent === 'No new position for 30 seconds.'`, 'the silence');
