@@ -74,6 +74,14 @@ assert.deepEqual(told(plan(direct, at('A'), at('C'), '08:00:01').journeys[0]), [
 // Nothing goes the other way.
 assert.deepEqual(plan(direct, at('C'), at('A'), '07:50').journeys, []);
 
+// A later bus that overtakes on the way is the one to take.
+const overtaking = [
+  ['stopping', '1', 'weekdays', ['A', '08:00'], ['B', '08:20'], ['C', '08:40']],
+  ['express', '1', 'weekdays', ['A', '08:05'], ['B', '08:10'], ['C', '08:20']],
+];
+assert.deepEqual(told(plan(overtaking, at('A'), at('C'), '07:50').journeys[0]), ['1 A>C 08:05-08:20']);
+assert.deepEqual(told(plan(overtaking, at('A'), at('C'), '08:00').journeys[0]), ['1 A>C 08:05-08:20']);
+
 // One change, at the same stop. The first bus taken is the latest that still makes it.
 const change = [
   ['a', '1', 'weekdays', ['A', '08:00'], ['B', '08:10']],

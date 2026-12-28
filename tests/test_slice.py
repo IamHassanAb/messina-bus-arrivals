@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fixture  # noqa: E402
 import parity  # noqa: E402  (also puts scripts/ on the path)
 from build_snapshot import GateError, build_snapshot, check_not_expired, stop_name  # noqa: E402
+from check_sources import assumption_problems  # noqa: E402
 
 
 class BuildTests(unittest.TestCase):
@@ -82,6 +83,26 @@ class BuildTests(unittest.TestCase):
         check_not_expired(self.snapshot, "2026-12-31")
         with self.assertRaises(GateError):
             check_not_expired(self.snapshot, "2027-01-01")
+
+
+class SourceAssumptionTests(unittest.TestCase):
+    """The daily source check reports a timetable the route finder would read wrongly."""
+
+    def test_a_timetable_like_today_s_passes(self):
+        self.assertEqual(assumption_problems(fixture.zip_bytes()), [])
+
+    def test_waits_and_restricted_stops_are_reported(self):
+        stop_times = """trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type
+day,08:00:00,08:00:00,1,1,0,1
+day,08:05:00,08:06:00,2,2,1,1
+day,08:10:00,08:10:00,3,3,1,0
+"""
+        found = assumption_problems(fixture.zip_bytes({"stop_times.txt": stop_times}))
+        self.assertEqual(found, [
+            "journeys: 1 stop times leave after they arrive",
+            "journeys: 1 stop times forbid boarding before the last stop",
+            "journeys: 1 stop times forbid alighting after the first stop",
+        ])
 
 
 class PageLogicTests(unittest.TestCase):

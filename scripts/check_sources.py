@@ -7,6 +7,8 @@ Reads them once each. Standard library and Node; exits non-zero and lists what d
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
 import re
 import subprocess
@@ -14,6 +16,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import zipfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -102,10 +105,32 @@ def map_problems() -> list[str]:
     return found
 
 
+def assumption_problems(zip_bytes: bytes) -> list[str]:
+    """What the route finder takes for granted about stop times (docs/JOURNEY-RULES.md)."""
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z, z.open("stop_times.txt") as file:
+        rows = list(csv.DictReader(io.TextIOWrapper(file, encoding="utf-8-sig", newline="")))
+    ends: dict[str, tuple[int, int]] = {}  # trip -> its first and last stop_sequence
+    for r in rows:
+        sequence = int(r["stop_sequence"])
+        first, last = ends.get(r["trip_id"], (sequence, sequence))
+        ends[r["trip_id"]] = (min(first, sequence), max(last, sequence))
+    waits = boarding = alighting = 0
+    for r in rows:
+        first, last = ends[r["trip_id"]]
+        sequence = int(r["stop_sequence"])
+        waits += bool(r["arrival_time"] and r["departure_time"] and r["arrival_time"] != r["departure_time"])
+        boarding += r.get("pickup_type") == "1" and sequence != last
+        alighting += r.get("drop_off_type") == "1" and sequence != first
+    return [f"journeys: {count} stop times {what}" for count, what in (
+        (waits, "leave after they arrive"),
+        (boarding, "forbid boarding before the last stop"),
+        (alighting, "forbid alighting after the first stop")) if count]
+
+
 def timetable_problems() -> tuple[list[str], dict]:
     zip_bytes = download("gtfs.zip")
     snapshot = build_snapshot(zip_bytes, json.loads(download("status.json")))
-    found = []
+    found = assumption_problems(zip_bytes)
     today = datetime.now(timezone.utc).date()
     try:
         check_not_expired(snapshot, today.isoformat())

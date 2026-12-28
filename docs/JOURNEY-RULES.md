@@ -11,7 +11,7 @@ How the route finder (`web/src/lib/router.js`) gets from one point to another. N
 ## Walking
 - Distances are straight lines, made 1.3 times longer for the streets, walked at 1.2 m/s. Hills, stairs and barriers are not known.
 - To the first stop and from the last: up to 500 m. Up to 1 km when that arrives at least 10 minutes sooner. With no stop that close, the three nearest within 1.5 km.
-- Between two buses: up to 300 m, once, with at least 60 seconds to spare.
+- Between two buses: a walk of up to 300 m, one at each change, with at least 60 seconds to spare.
 - Walking all the way is offered when it takes 30 minutes or less. No journey that arrives later than walking is offered.
 
 ## Answer
@@ -19,6 +19,15 @@ How the route finder (`web/src/lib/router.js`) gets from one point to another. N
 - A journey arriving more than an hour after the soonest is left out.
 - Times are scheduled ones. Live delays are not applied yet.
 - The answer says how much timetable there is for the date: `full`, `partial` (past the weekly timetable, with trips added one by one) or `none`. With `none`, say there is no timetable, never that there is no route.
+
+## Taken for granted
+The data file keeps one time for each stop, and the finder lets a passenger off anywhere. That matches the timetable as long as:
+
+- buses leave a stop at the time they reach it;
+- boarding is forbidden only at a trip's last stop;
+- alighting is forbidden only at its first.
+
+The daily source check (`scripts/check_sources.py`) reports a timetable that breaks one of these.
 
 ## Not covered
 - Addresses: a start or end is a point, such as a stop or a place tapped on the map.
