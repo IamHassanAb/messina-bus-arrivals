@@ -42,7 +42,8 @@ shown = read(feed(['a', [stop(5, 37460)]], ['b', [stop(2, 37700), stop(5, 38700)
 assert.deepEqual([shown.trouble, shown.arrive], [[], 38880]);
 
 // An early first bus means leaving sooner.
-assert.equal(read(feed(['a', [stop(2, 36420)]])).leave, 36300);
+shown = read(feed(['a', [stop(2, 36420)]]));
+assert.deepEqual([shown.leave, shown.trouble], [36300, []]); // early, with time to walk there
 
 // A cancelled bus, and one that will not call.
 const off = feed(['b', [], { schedule_relationship: 'CANCELED' }]);
@@ -55,8 +56,10 @@ assert.deepEqual(read(feed(['a', [{ stop_sequence: 5, schedule_relationship: 'SK
 // An early bus that cannot be walked to any more.
 assert.deepEqual(read(feed(['a', [stop(2, 36060)]])).trouble, ['Line 1 is running early and may be gone before you get there.']);
 
-// A predicted time already past says nothing.
-assert.equal(read(feed(['a', [stop(2, 35800)]])).legs[1].on.live, false);
+// A predicted time well past gives no time to show, but the warning stays.
+shown = read(feed(['a', [stop(2, 35800)]]));
+assert.equal(shown.legs[1].on.live, false);
+assert.deepEqual(shown.trouble, ['Line 1 is running early and may be gone before you get there.']);
 
 // From a stop to a stop: no walks to count.
 const bare = { legs: [bus('a', '1', 36600, 37200), bus('b', '2', 37500, 38400)] };

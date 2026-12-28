@@ -43,15 +43,16 @@ function predict(departure, trip, toSecs) {
 
 /**
  * What the feed says about one bus at one stop: {expected, uncertainty}, `null` for nothing,
- * 'skipped' if it will not call there, or 'cancelled'. A time already past counts as nothing.
+ * 'skipped' if it will not call there, or 'cancelled'. A time more than `past` seconds ago counts
+ * as nothing.
  */
-export function atStop(departure, index, now, epoch) {
+export function atStop(departure, index, now, epoch, past = PAST_PREDICTION) {
   const trip = isFresh(index, epoch) ? index.trips.get(`${departure.tripId}|${departure.serviceDate}`) : null;
   if (!trip) return null;
   if (trip.canceled) return 'cancelled';
   const prediction = predict(departure, trip, (time) => now.secs + Math.round(time - epoch));
   if (typeof prediction !== 'object') return prediction;
-  return prediction && prediction.expected >= now.secs - PAST_PREDICTION ? prediction : null;
+  return prediction && prediction.expected >= now.secs - past ? prediction : null;
 }
 
 /** The trips the feed says will not run, as "tripId|serviceDate". */

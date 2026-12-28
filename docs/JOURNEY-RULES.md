@@ -26,7 +26,7 @@ How the route finder (`web/src/lib/router.js`) gets from one point to another, a
 - Live times are shown where BusOne has them, and every other time is marked scheduled.
 - The time to leave is never later than the timetable's, as a late bus may make up time. It is earlier if the bus is early.
 - When live times leave under 60 seconds for a change, the page says it may be missed.
-- When the first bus is predicted early, too soon to walk to, the page says it may be gone.
+- When the first bus is predicted early, too soon to walk to, the page says it may be gone, and goes on saying so after the predicted time has passed.
 - Boarding and arrival are each labelled live or scheduled.
 - When live position moves the start or end by about 100 m, the ways are worked out again.
 - With no timetable for the date, the page says so, never that there is no route.
