@@ -2,13 +2,14 @@
 
     python scripts/check_sources.py
 
-Checks BusOne's timetable and live feeds, and the map styles.
+Checks BusOne's timetable, live feeds and notices, and the map styles.
 Reads them once each. Standard library and Node; exits non-zero and lists what drifted.
 """
 from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -26,6 +27,18 @@ MAX_FEED_AGE = 300  # seconds; well past the 60 the app accepts, so only real tr
 MIN_JOINED = 0.9    # share of live trips that must exist in the timetable
 TRIES = 3           # a map host has refused GitHub once and answered minutes later
 RETRY_AFTER = 20    # seconds
+NOTICES_URL = "wss://proxy.busone.app/messina/ws"
+# Node has a WebSocket of its own; Python's standard library does not.
+HEAR_NOTICE = """
+const socket = new WebSocket(process.argv[1]);
+const end = (code, why) => { if (why) console.log(why); process.exit(code); };
+socket.onmessage = ({ data }) => {
+  const notice = JSON.parse(data);
+  if (notice.type === 'vehicle_positions' && Number.isInteger(notice.timestamp)) end(0);
+};
+socket.onerror = () => end(1, 'could not connect');
+setTimeout(() => end(1, 'no vehicle_positions notice with a timestamp in 90 s'), 90000);
+"""
 
 
 def fetch(url: str) -> bytes:
@@ -70,6 +83,12 @@ def feed_problems(name: str, feed: dict, trips: dict, now: float) -> list[str]:
     return found
 
 
+def notice_problems() -> list[str]:
+    """Without the notices the app still works, only slower, so nothing else would tell."""
+    heard = subprocess.run(["node", "-e", HEAR_NOTICE, NOTICES_URL], capture_output=True, text=True, timeout=120)
+    return [] if heard.returncode == 0 else [f"notices: {(heard.stdout or heard.stderr).strip()}"]
+
+
 def map_problems() -> list[str]:
     source = (ROOT / "web" / "src" / "map" / "stopMap.js").read_text(encoding="utf-8")
     styles = re.search(r"const TILE_STYLES = '([^']+)'", source)[1]
@@ -106,11 +125,13 @@ def timetable_problems() -> tuple[list[str], dict]:
 
 def main() -> int:
     found, trips = [], {}
-    steps = [("timetable", None), ("trip-updates", None), ("vehicle-positions", None), ("map", None)]
+    steps = [("timetable", None), ("trip-updates", None), ("vehicle-positions", None), ("notices", None), ("map", None)]
     for name, _ in steps:
         try:
             if name == "timetable":
                 problems, trips = timetable_problems()
+            elif name == "notices":
+                problems = notice_problems()
             elif name == "map":
                 problems = map_problems()
             else:

@@ -46,6 +46,6 @@ Python 3.11 and Node 22.13 or newer; run `npm ci` once. Add a test with every fi
 | `deploy` | Merge to `main`, and daily | The same tests; releases a new version; publishes and checks the site |
 | `preview` | After `ci` passes on a pull request from a branch of this repository | Publishes a copy and links it from the pull request |
 | `security` | Pull requests, merges and weekly | Scans the code with CodeQL |
-| `sources` | Daily | Fails if the timetable ended, BusOne's data changed shape or a map style is gone |
+| `sources` | Daily | Fails if the timetable ended, BusOne's data changed shape, its notices stopped or a map style is gone |
 
 Releases: [VERSIONING](docs/VERSIONING.md).
