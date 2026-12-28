@@ -29,10 +29,10 @@ WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 # "st. pr. SP". These put the words back and leave road numbers alone. Order matters.
 NAME_REPAIRS = [(re.compile(pattern), repair) for pattern, repair in (
     (r"stat\. SSant\.", "SS."),             # SS. Annunziata
-    (r"(?<=FF)stat\. SS", "SS"),            # FFSS, the state railway
-    (r"(?<=[A-Za-z])stat\. SS", "ss"),
+    (r"(?<=FF)stat\. SS(?! ?\d)", "SS"),     # FFSS, the state railway
+    (r"(?<=[A-Za-z])stat\. SS(?! ?\d)", "ss"),
     (r"st\. pr\. SPA\b", "SpA"),
-    (r"(?<=[A-Za-z])st\. pr\. SP", "sp"),
+    (r"(?<=[A-Za-z])st\. pr\. SP(?!\.? ?\d)", "sp"),
     (r"st\. pr\. SP(?=[a-z])", "Sp"),
     (r"st\. pr\. SP(?!\.? ?\d)", "SP"),     # no road number follows
     (r"(?<=[a-z])(?=Superiore)", " "),      # "FaroSuperiore"

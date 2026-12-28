@@ -41,6 +41,9 @@ class BuildTests(unittest.TestCase):
             "Rodia - stat. SS113 - Km 27 -800": "Rodia - stat. SS113 - Km 27 -800",
             "st. pr. SP45 Curcuraci": "st. pr. SP45 Curcuraci",
             "st. pr. SP. 42- fer. 1": "st. pr. SP. 42- fer. 1",
+            # Even written against the word before, which the feed does not do today.
+            "Bivio perstat. SS113": "Bivio perstat. SS113",
+            "Bivio perst. pr. SP45": "Bivio perst. pr. SP45",
         }
         for source, repaired in names.items():
             with self.subTest(source):
