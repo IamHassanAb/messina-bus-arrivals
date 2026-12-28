@@ -30,7 +30,7 @@ Status: draft v0.1 · 2026-12-27 · What the build job publishes and how the bro
 }
 ```
 
-- `stops`: name (the feed's `stop_desc`), latitude, longitude.
+- `stops`: name (the feed's `stop_desc`, with its bad expansions undone), latitude, longitude.
 - `routes`: short name, long name, colour, text colour.
 - `trips`: route, service, headsign.
 - `departures`: per stop, `[seconds from service-day midnight, trip, stop_sequence]`, sorted. A trip's last stop is left out.

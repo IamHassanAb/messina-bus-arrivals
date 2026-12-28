@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 import urllib.request
 import zipfile
@@ -22,6 +23,20 @@ from pathlib import Path
 BASE_URL = "https://proxy.busone.app/messina/"
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "snapshot.json"
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+# The feed's long stop names come from expanding abbreviations with find-and-replace, which also
+# hit them inside words: "ss" became "stat. SS" (Messina reads "Mestat. SSina") and "sp" became
+# "st. pr. SP". These put the words back and leave road numbers alone. Order matters.
+NAME_REPAIRS = [(re.compile(pattern), repair) for pattern, repair in (
+    (r"stat\. SSant\.", "SS."),             # SS. Annunziata
+    (r"(?<=FF)stat\. SS", "SS"),            # FFSS, the state railway
+    (r"(?<=[A-Za-z])stat\. SS", "ss"),
+    (r"st\. pr\. SPA\b", "SpA"),
+    (r"(?<=[A-Za-z])st\. pr\. SP", "sp"),
+    (r"st\. pr\. SP(?=[a-z])", "Sp"),
+    (r"st\. pr\. SP(?!\.? ?\d)", "SP"),     # no road number follows
+    (r"(?<=[a-z])(?=Superiore)", " "),      # "FaroSuperiore"
+)]
 
 
 class GateError(Exception):
@@ -48,6 +63,14 @@ def seconds(hms: str) -> int:
     return int(h) * 3600 + int(m) * 60 + int(s)
 
 
+def stop_name(row: dict) -> str:
+    """The long name with the source's bad expansions undone, or else the short one."""
+    name = row.get("stop_desc") or ""
+    for pattern, repair in NAME_REPAIRS:
+        name = pattern.sub(repair, name)
+    return (name or row["stop_name"]).strip()
+
+
 def colour(value: str, default: str) -> str:
     return "#" + (value or default).lower()
 
@@ -64,7 +87,7 @@ def build_snapshot(zip_bytes: bytes, status: dict | None = None,
             with z.open(name) as f:
                 return list(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline="")))
 
-        stops = {r["stop_id"]: [(r.get("stop_desc") or r["stop_name"]).strip(),
+        stops = {r["stop_id"]: [stop_name(r),
                                 round(float(r["stop_lat"]), 6), round(float(r["stop_lon"]), 6)]
                  for r in rows("stops.txt")}
         routes = {r["route_id"]: [r["route_short_name"], r.get("route_long_name", ""),
