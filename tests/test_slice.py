@@ -16,8 +16,12 @@ class BuildTests(unittest.TestCase):
     def setUp(self):
         self.snapshot = build_snapshot(fixture.zip_bytes())
 
-    def test_last_stop_is_not_a_departure(self):
+    def test_last_stop_ends_the_trip_but_is_no_departure(self):
         self.assertNotIn("3", self.snapshot["departures"])
+        self.assertEqual(self.snapshot["format"], 2)
+        # Route, service, headsign, then the last stop, when the bus gets there and its place in the trip.
+        self.assertEqual(self.snapshot["trips"]["day"], ["r1", "weekday", "To C", "3", 29400, 3])
+        self.assertEqual(self.snapshot["trips"]["night"][3:], ["3", 91200, 2])
 
     def test_calendar_and_names(self):
         self.assertEqual(self.snapshot["stops"]["1"][0], "Stop A")

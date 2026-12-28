@@ -15,9 +15,18 @@ assert.equal(placeOf.get('1'), placeOf.get('1001'));
 assert.deepEqual(nearestPlaces(places, 38.2, 15.55, 2).map((entry) => entry.place.ids), [['3'], ['1003']]);
 
 const describe = describeStops({
-  routes: { r: ['8', '', '#000', '#fff'] },
-  trips: { t: ['r', 's', 'Port'] },
-  departures: { 1: [[100, 't', 1]], 3: [[200, 't', 4]] },
+  routes: { r: ['8', '', '#000', '#fff'], q: ['2', '', '#000', '#fff'] },
+  trips: {
+    t: ['r', 's', 'Port', '1003', 300, 5], u: ['q', 's', 'Depot', '3', 400, 2], v: ['r', 's', 'Port', '1003', 500, 5],
+    w: ['q', 's', 'Nowhere', '2', 600, 1], // no departure of its own: a trip of one stop
+    bare: ['r', 's', 'Port'],
+  },
+  departures: { 1: [[100, 't', 1]], 3: [[200, 't', 4]], 1001: [[300, 'u', 1]] },
 });
-assert.deepEqual(describe('1'), { towards: ['Port'], lines: ['8'], next: '3' });
-assert.deepEqual(describe('2'), { towards: [], lines: [], next: null });
+assert.deepEqual(describe('1'), { towards: ['Port'], lines: ['8'], ending: [], next: '3' });
+// Where the line goes on to finish is a next stop, and is known to be called at.
+assert.equal(describe('3').next, '1003');
+assert.deepEqual(describe('3'), { towards: ['Port'], lines: ['8'], ending: ['2'], next: '1003' });
+assert.deepEqual(describe('1003'), { towards: [], lines: [], ending: ['8'], next: null });
+assert.deepEqual(describe('2'), { towards: [], lines: [], ending: ['2'], next: null });
+assert.deepEqual(describe('1000'), { towards: [], lines: [], ending: [], next: null });

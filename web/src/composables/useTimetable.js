@@ -12,7 +12,7 @@ export function useTimetable() {
       const response = await fetch(`${import.meta.env.BASE_URL}data/snapshot.json`, { cache: 'no-cache' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const snapshot = await response.json();
-      if (snapshot.format !== 1) throw new Error('unknown data format');
+      if (snapshot.format !== 2) throw new Error('unknown data format');
       timetable.value = { snapshot, describe: describeStops(snapshot), ...groupStops(snapshot.stops) };
     } catch (error) {
       problem.value = `The timetable could not be loaded (${error.message}).`;
