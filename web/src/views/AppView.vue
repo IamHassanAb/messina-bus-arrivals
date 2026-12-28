@@ -9,18 +9,20 @@ import SiteHeader from '../components/SiteHeader.vue';
 import StopMap from '../components/StopMap.vue';
 import StopSearch from '../components/StopSearch.vue';
 import { useClock } from '../composables/useClock.js';
+import { useLivePosition } from '../composables/useLivePosition.js';
 import { useTheme } from '../composables/useTheme.js';
 import { useTimetable } from '../composables/useTimetable.js';
 import { arrivalsAt, warnings } from '../lib/board.js';
 import { romeNow, timetableEnd } from '../lib/engine.js';
 import * as feed from '../lib/feed.js';
 import { isEstimate, rounded, shortList, towards } from '../lib/format.js';
-import { nearestPlaces } from '../lib/places.js';
+import { metres, nearestPlaces } from '../lib/places.js';
 import { approaching, nextBus } from '../lib/vehicles.js';
 
 const SHOWN_PER_SIDE = 4; // when both sides of a road are listed
 const SHOWN_ALONE = 8;
 const CLOSE_BY = 3;
+const RELIST_METRES = 50; // how far the user moves before the stops near them are listed again
 
 const { timetable, problem, load } = useTimetable();
 const { dark } = useTheme();
@@ -36,6 +38,11 @@ const typing = ref(false);
 const placing = ref(false); // the next tap on the map says where the user is
 let framed = null; // stop whose next bus has been brought into view
 let position = null; // the last answer to "Near me", for a map that loads after it
+const following = ref(false); // the map stays on the live position
+const liveNote = ref('');
+let fix = null; // the last live position
+let listWanted = false; // until the user picks something else
+let listedAt = null;
 
 const mapVisible = () => mapReady.value && !mapHidden.value;
 const built = computed(() => timetable.value && `Data built ${timetable.value.snapshot.meta.built_at.slice(0, 10)}, `
@@ -85,6 +92,7 @@ watch(buses, (list) => {
   const { time, epoch, status } = board.value;
   // Buses are usually off the screen at street zoom, so show the next one, once per choice.
   // Wait for the predictions, or the bus picked might not be the first one due.
+  if (following.value) framed = stopId.value; // the map is on the user
   if (framed === stopId.value || status === 'loading') return;
   framed = stopId.value;
   // A few hours only, so tomorrow's run of the same trip is not taken for this one.
@@ -123,6 +131,8 @@ async function update() {
 
 function choose(id) {
   search.value?.cancel();
+  following.value = false; // the map goes to the stop
+  listWanted = false;
   placing.value = false;
   stopId.value = id;
   expanded.clear();
@@ -165,6 +175,7 @@ const closeBy = computed(() => {
 });
 
 function onLocating() {
+  liveOff();
   placing.value = false;
   choices.value = null;
   position = null;
@@ -180,7 +191,82 @@ function onLocated({ latitude, longitude, accuracy }, usable) {
 
 function togglePlacing() {
   placing.value = !placing.value;
-  if (placing.value) search.value?.cancel(); // a location still on its way would take the spot back
+  if (!placing.value) return;
+  search.value?.cancel(); // a location still on its way would take the spot back
+  liveOff();
+}
+
+function showFix(view, stale = false) {
+  if (!fix) return;
+  const { latitude, longitude, accuracy } = fix.coords;
+  map.value?.showUser(latitude, longitude, accuracy, fix.usable, { view, stale });
+}
+
+function onFix(coords, usable) {
+  const better = !fix || (usable && !fix.usable); // worth fitting the view to
+  fix = { coords, usable };
+  liveNote.value = usable ? 'Showing your live position.' : 'Only a rough position so far.';
+  showFix(!following.value ? 'none' : better ? 'fit' : 'keep');
+  if (!usable || !listWanted) return;
+  const { latitude, longitude } = coords;
+  if (listedAt && metres(listedAt.latitude, listedAt.longitude, latitude, longitude) < RELIST_METRES) return;
+  const found = nearestPlaces(timetable.value.places, latitude, longitude);
+  if (listedAt) choices.value = listOf('Stops near you', found); // without scrolling the page
+  else offer('Stops near you', found);
+  listedAt = coords;
+}
+
+const live = useLivePosition({
+  onFix,
+  onStale() {
+    liveNote.value = fix ? 'No new position for 30 seconds.' : 'Still waiting for your position.';
+    showFix('none', true);
+  },
+  onDenied() {
+    following.value = false;
+    fix = null;
+    map.value?.showUser();
+    liveNote.value = 'Location is not allowed. You can set your position on the map, or search for a stop.';
+  },
+});
+const liveLabel = computed(() => {
+  if (!live.on.value) return 'Follow my position';
+  return following.value ? 'Stop following my position' : 'Centre the map on me';
+});
+
+function liveOff() {
+  if (!live.on.value) return;
+  live.stop();
+  following.value = false;
+  fix = null;
+  liveNote.value = '';
+  map.value?.showUser();
+}
+
+/** Off, then following; after the user has moved the map, back to them; while following, off. */
+function toggleLive() {
+  if (live.on.value && following.value) return liveOff();
+  following.value = true;
+  if (live.on.value) return showFix('fit');
+  if (!window.isSecureContext || !navigator.geolocation) {
+    liveNote.value = 'This browser only shares your location with a secure (https) page.';
+    return;
+  }
+  placing.value = false;
+  search.value?.cancel();
+  choices.value = null;
+  position = null;
+  fix = null;
+  listedAt = null;
+  listWanted = true;
+  map.value.showUser();
+  liveNote.value = 'Finding your position…';
+  live.start();
+}
+
+function showBuses() {
+  following.value = false;
+  map.value.fit(placeOf(stopId.value), buses.value);
 }
 
 /** The user's own word for where they are beats the device's. */
@@ -199,6 +285,7 @@ onUnmounted(() => document.removeEventListener('keydown', stopPlacing));
 function onTap(hits) {
   if (hits.length === 1) return choose(hits[0].ids[0]);
   search.value?.cancel();
+  listWanted = false;
   offer('Which stop?', hits.map((place) => ({ place })));
 }
 
@@ -214,6 +301,7 @@ function onMapReady() {
 async function toggleMap() {
   mapHidden.value = !mapHidden.value;
   placing.value = false;
+  liveOff(); // its button goes with the map
   await nextTick();
   document.getElementById(mapHidden.value ? 'show-map' : 'map-toggle')?.focus(); // the button pressed has gone
   if (!mapHidden.value) map.value?.resize();
@@ -248,12 +336,18 @@ onMounted(start);
 
   <StopMap
     v-if="timetable" ref="map" :places="timetable.places" :start="stopId ? placeOf(stopId) : null" :dark="dark" :placing="placing"
-    @tap="onTap" @place="onPlace" @ready="onMapReady"
+    @tap="onTap" @place="onPlace" @moved="following = false" @ready="onMapReady"
   >
     <div v-if="mapReady && !mapHidden" class="on-map">
       <button id="map-toggle" type="button" @click="toggleMap">Hide map</button>
       <button id="set-position" type="button" @click="togglePlacing">{{ placing ? 'Cancel' : 'Set my position' }}</button>
     </div>
+    <button
+      v-if="mapReady && !mapHidden" id="live" type="button" :aria-label="liveLabel" :title="liveLabel"
+      :class="{ on: live.on.value, following }" @click="toggleLive"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" class="centre" /><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5" /></svg>
+    </button>
   </StopMap>
 
   <main>
@@ -264,6 +358,7 @@ onMounted(start);
       <template v-if="timetable">
         <button v-if="mapReady && mapHidden" id="show-map" type="button" @click="toggleMap">Show map</button>
         <StopSearch ref="search" :stops="timetable.snapshot.stops" :describe="timetable.describe" :can-place="mapReady" @choose="choose" @locating="onLocating" @located="onLocated" @typing="onTyping" />
+        <p id="live-note" role="status">{{ liveNote }}</p>
         <NearbyStops id="choices" :choices="choices" @choose="choose" />
         <div id="warnings">
           <p v-for="warning in board?.warnings" :key="warning" class="warning">{{ warning }}</p>
@@ -272,7 +367,7 @@ onMounted(start);
           <template v-if="board">
             <LiveStatus
               :status="board.status" :age="board.age" :buses="buses && mapVisible() ? buses.length : null"
-              @show-buses="map.fit(placeOf(stopId), buses)"
+              @show-buses="showBuses"
             />
             <DepartureList
               v-for="side in board.sides" :key="side.id" v-bind="side" :routes="timetable.snapshot.routes"

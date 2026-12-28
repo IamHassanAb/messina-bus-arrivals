@@ -579,6 +579,115 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  // A device that moves when the test says so.
+  const MOVING = `window.watching = 0;
+    navigator.geolocation.watchPosition = (found, failed) => {
+      window.watching += 1;
+      window.move = (latitude, longitude, accuracy = 10) => found({ coords: { latitude, longitude, accuracy }, timestamp: Date.now() });
+      window.refuse = () => failed({ code: 1, PERMISSION_DENIED: 1 });
+      return 1;
+    };
+    navigator.geolocation.clearWatch = () => { window.watching -= 1; };`;
+  const ALPHA = 'window.move(38.19, 15.55)';
+  const BETA = 'window.move(38.195, 15.554)';
+  const first = () => text('#choices button');
+  const label = () => js(`document.getElementById('live').getAttribute('aria-label')`);
+  const switchOn = async (query = '', options = {}) => {
+    await open(query, options);
+    await mapReady();
+    await js(MOVING);
+    await click('#live');
+  };
+  /** The stop at the middle of the map, found by setting the position there. */
+  const atTheMiddle = async () => {
+    await click('#set-position');
+    await tapMap();
+    await until(`document.querySelector('#choices h2')?.textContent === 'Stops near the spot you picked'`, 'the list');
+    return first();
+  };
+
+  it('lists the stops near you as you move, until you pick one', async () => {
+    await switchOn();
+    assert.equal(await text('#live-note'), 'Finding your position…');
+    assert.equal(await js('window.watching'), 1);
+    await js(ALPHA);
+    await until(`document.querySelector('#choices button') !== null`, 'the list');
+    assert.match(await first(), /^Alpha Street · about 10 m · /);
+    assert.equal(await text('#live-note'), 'Showing your live position.');
+    await js('window.move(38.1901, 15.55)'); // 10 m on: too little to list again
+    assert.match(await first(), /^Alpha Street · about 10 m · /);
+    await js(BETA);
+    await until(`document.querySelector('#choices button').textContent.startsWith('Beta')`, 'the new list');
+    await click('#choices button');
+    await until(`location.search === '?stop=2'`, 'the stop');
+    await js(ALPHA);
+    await sleep(300);
+    assert.equal(await text('#choices'), ''); // the board is not pushed away by a list
+    assert.equal(await label(), 'Centre the map on me'); // and the map stays on the stop
+    await click('#live');
+    assert.equal(await label(), 'Stop following my position');
+    await click('#live');
+    assert.equal(await label(), 'Follow my position');
+    assert.equal(await js('window.watching'), 0);
+    assert.equal(await text('#live-note'), '');
+    assert.deepEqual(errors, []);
+  });
+
+  it('keeps the map on you, and lets go once you move it', async () => {
+    await switchOn('?stop=1');
+    await js(ALPHA);
+    await sleep(800);
+    await js(BETA);
+    assert.match(await atTheMiddle(), /^Beta Square · /); // the map came along
+    assert.equal(await js('window.watching'), 0); // a spot set by hand ends the following
+
+    await switchOn('?stop=1');
+    await js(BETA);
+    await sleep(1000);
+    const box = await js(`document.getElementById('map').getBoundingClientRect().toJSON()`);
+    const drag = (type, y) => send('Input.dispatchMouseEvent', { type, x: box.left + box.width / 2, y, button: 'left', buttons: 1, clickCount: 1 });
+    await drag('mousePressed', box.top + 80);
+    for (const y of [120, 170, 220, 260]) await drag('mouseMoved', box.top + y);
+    await drag('mouseReleased', box.top + 260);
+    await until(`document.getElementById('live').getAttribute('aria-label') === 'Centre the map on me'`, 'the map to let go');
+    await sleep(1000);
+    await js('window.move(38.19501, 15.554)'); // a new position leaves the map where it was put
+    assert.doesNotMatch(await atTheMiddle(), /^Beta Square · about 10 m · /);
+    assert.deepEqual(errors, []);
+  });
+
+  it('pauses while the page is out of sight, and ends with a hidden map or a refusal', async () => {
+    const hide = (hidden) => js(`Object.defineProperty(document, 'hidden', { value: ${hidden}, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'))`);
+    await switchOn();
+    await hide(true);
+    assert.equal(await js('window.watching'), 0);
+    await hide(false);
+    assert.equal(await js('window.watching'), 1);
+    await click('#map-toggle');
+    assert.equal(await js('window.watching'), 0);
+    await click('#show-map');
+    await until(`document.getElementById('live') !== null`, 'the button again');
+    await click('#live');
+    await js('window.refuse()');
+    await until(`document.getElementById('live-note').textContent.startsWith('Location is not allowed')`, 'the refusal');
+    assert.equal(await label(), 'Follow my position');
+    assert.equal(await js('window.watching'), 0);
+    assert.deepEqual(errors, []);
+  });
+
+  it('says when no new position has come', async () => {
+    // The half minute of silence is cut short.
+    await switchOn('', { before: `const later = window.setTimeout;
+      window.setTimeout = (run, ms, ...rest) => later(run, ms === 30000 ? 500 : ms, ...rest);` });
+    await until(`document.getElementById('live-note').textContent === 'Still waiting for your position.'`, 'the wait');
+    await js(ALPHA);
+    await until(`document.getElementById('live-note').textContent === 'No new position for 30 seconds.'`, 'the silence');
+    await js(ALPHA);
+    assert.equal(await text('#live-note'), 'Showing your live position.');
+    assert.deepEqual(errors, []);
+  });
+
   it('keeps the map on the spot picked when the next bus turns up late', async () => {
     await open('?stop=1', { slowFeed: true });
     await mapReady();

@@ -8,7 +8,7 @@ const props = defineProps({
   dark: Boolean,
   placing: Boolean, // the next tap says where the user is
 });
-const emit = defineEmits(['tap', 'place', 'ready', 'failed']);
+const emit = defineEmits(['tap', 'place', 'moved', 'ready', 'failed']);
 
 const container = ref(null);
 const zoomedOut = ref(false);
@@ -26,6 +26,7 @@ onMounted(async () => {
       dark,
       onTap: (hits) => emit('tap', hits),
       onPlace: (spot) => emit('place', spot),
+      onMoved: () => emit('moved'),
       onZoom: (hidden) => { zoomedOut.value = hidden; },
     });
     if (gone) return map.remove(); // left while it was loading
