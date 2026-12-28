@@ -173,6 +173,7 @@ function onLocating() {
 
 function onLocated({ latitude, longitude, accuracy }, usable) {
   position = [latitude, longitude, accuracy, usable];
+  framed = stopId.value; // the next bus must not pull the map away again
   map.value?.showUser(...position);
   if (usable) offer('Stops near you', nearestPlaces(timetable.value.places, latitude, longitude));
 }
@@ -186,6 +187,7 @@ function togglePlacing() {
 function onPlace({ lat, lon }) {
   placing.value = false;
   position = [lat, lon, undefined, true]; // a dot with no circle
+  framed = stopId.value; // the next bus must not pull the map away from it
   map.value.showUser(...position);
   offer('Stops near the spot you picked', nearestPlaces(timetable.value.places, lat, lon));
 }
@@ -221,6 +223,7 @@ async function toggleMap() {
 
 async function onTyping(active) {
   typing.value = active;
+  if (active) placing.value = false; // the map and its Cancel button may be out of sight
   await nextTick();
   if (!active) map.value?.resize();
 }

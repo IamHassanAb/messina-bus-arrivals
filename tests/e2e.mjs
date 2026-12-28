@@ -69,7 +69,7 @@ function fixtures({ ended = false, pair = false, modelled = false, many = false 
 }
 
 // Runs in the page before its own scripts. Kept self-contained: it is sent as text.
-function stubNetwork(data, { busoneDown, liveOff, location, timetableDown, slowMap }) {
+function stubNetwork(data, { busoneDown, liveOff, location, timetableDown, slowMap, slowFeed }) {
   const real = window.fetch;
   window.busoneCalls = [];
   const reply = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -98,7 +98,13 @@ function stubNetwork(data, { busoneDown, liveOff, location, timetableDown, slowM
       window.busoneCalls.push(url);
       window.busoneName = init?.headers?.['X-BusOne-Client'];
       if (busoneDown) return reply({}, 503);
-      return reply(url.includes('vehicle-positions') ? data.vehicles : data.updates);
+      const answer = () => reply(url.includes('vehicle-positions') ? data.vehicles : data.updates);
+      if (!slowFeed || window.feedReleased) return answer();
+      // Held back until a test lets the live data arrive.
+      return new Promise((resolve) => {
+        const waiting = window.releaseFeed;
+        window.releaseFeed = () => { window.feedReleased = true; waiting?.(); resolve(answer()); };
+      });
     }
     // Down once only, so that "Try again" has something to succeed at.
     if (url.endsWith('data/snapshot.json') && timetableDown && !window.failedOnce) {
@@ -490,8 +496,10 @@ describe('stop page', () => {
     assert.match(await text('#location-note'), /^Your device only knows where you are to within about 2\.0 km, too roughly/);
     assert.equal(await text('#choices'), '');
     await until(`typeof window.releaseMap === 'function'`, 'the map to ask for its style', 40000);
+    assert.ok((await text('#location-note')).endsWith('this site, or search for a stop.')); // no map yet
     await js('window.releaseMap()');
     await until(`document.getElementById('zoom-hint')?.hidden === false`, 'the map to show the circle', 40000);
+    assert.ok((await text('#location-note')).endsWith('use “Set my position” on the map, or search for a stop.'));
     assert.deepEqual(errors, []);
   });
 
@@ -571,6 +579,22 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('keeps the map on the spot picked when the next bus turns up late', async () => {
+    await open('?stop=1', { slowFeed: true });
+    await mapReady();
+    const picked = async () => {
+      await click('#set-position');
+      await tapMap();
+      await until(`document.querySelector('#choices button') !== null`, 'the list');
+      return text('#choices button');
+    };
+    const before = await picked();
+    await js('window.releaseFeed()');
+    await until(`document.querySelector('.maplibregl-marker.bus') !== null`, 'the bus', 40000);
+    assert.equal(await picked(), before); // the same middle of the map, so the map has not moved
+    assert.deepEqual(errors, []);
+  });
+
   it('comes closer before taking a spot tapped from far out', async () => {
     await open('?stop=1');
     await mapReady();
@@ -601,9 +625,11 @@ describe('stop page', () => {
     await click('#set-position');
     await click('#set-position'); // "Cancel"
     assert.equal(await js(`document.getElementById('zoom-hint').hidden`), true);
-    await click('#set-position');
+    // By keyboard from the button: the map takes the focus, ready for Enter.
+    await js(`document.getElementById('set-position').focus()`);
+    await press('Enter', 'Enter', 13, '\r');
+    await until(`document.activeElement.classList.contains('maplibregl-canvas')`, 'the map to take the focus');
     await sleep(1500);
-    await js(`document.querySelector('.maplibregl-canvas').focus()`);
     await press('Enter', 'Enter', 13, '\r');
     await until(`document.querySelector('#choices button') !== null`, 'the list');
     assert.match(await text('#choices button'), /^Alpha Street · /);
@@ -1087,6 +1113,12 @@ describe('stop page', () => {
       await tap('#nearby');
       await until(`document.querySelector('#choices button') !== null`, 'the stops near you');
       await until(`getComputedStyle(document.getElementById('map-area')).display !== 'none'`, 'the map to return again');
+      // Going to the box ends the choosing of a position, whose Cancel button goes with the map.
+      await tap('#set-position');
+      await until(`document.getElementById('set-position').textContent === 'Cancel'`, 'choosing to start');
+      await tap('#search');
+      await until(`getComputedStyle(document.getElementById('map-area')).display === 'none'`, 'the map to step aside once more');
+      assert.equal(await js(`document.getElementById('set-position').textContent`), 'Set my position');
       assert.deepEqual(errors, []);
     } finally {
       await send('Emulation.setTouchEmulationEnabled', { enabled: false });
