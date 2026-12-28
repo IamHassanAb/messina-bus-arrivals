@@ -40,7 +40,7 @@ The ATM Smart Pole is not part of the system. Only separate validation tooling u
 **Opening a stop**
 1. Load the app, the snapshot and the config file.
 2. Compute scheduled arrivals in the browser ([ARRIVAL-RULES](ARRIVAL-RULES.md)).
-3. If the live overlay is on, fetch the live feed from BusOne and overlay it. Repeat every 30 s while a stop page is visible; pause when the tab is hidden.
+3. If the live overlay is on, fetch the live feed from BusOne and overlay it. Repeat every 30 s while a stop page is visible; pause when the tab is hidden. While the map shows, BusOne's notices bring new bus positions sooner ([DATA-CONTRACT](DATA-CONTRACT.md#notices)).
 
 ## 5. Degradation states
 

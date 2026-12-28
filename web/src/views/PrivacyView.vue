@@ -14,7 +14,7 @@ const { drawn, moving } = useDrawing();
     <MotionButton v-if="drawn" v-model="moving" />
   </SiteHeader>
   <main :class="['page', { drawn }]">
-    <div v-if="drawn" class="art" role="img" aria-label="Drawing: a phone and a laptop exchange data with BusOne, OpenFreeMap and the site host. The location pin stays under a dome above the phone.">
+    <div v-if="drawn" class="art" role="img" aria-label="Drawing: a phone and a laptop exchange data with BusOne, OpenFreeMap and the site host. A second line to BusOne stays open. The location pin stays under a dome above the phone.">
       <SceneDrawing view="privacy" :moving="moving" @failed="drawn = false" />
     </div>
     <div class="intro">
@@ -29,7 +29,7 @@ const { drawn, moving } = useDrawing();
       </section>
       <section class="tile">
         <h2>Live times</h2>
-        <p>The app asks BusOne for the whole city's live data every 30 seconds while a stop is on screen, naming this project and the page's address. BusOne is not told which stop you picked.</p>
+        <p>The app asks BusOne for the whole city's live data every 30 seconds while a stop is on screen, naming this project and the page's address. While the map shows, it also keeps a connection to BusOne open, to hear when there are new bus positions, and fetches them then. BusOne is not told which stop you picked.</p>
       </section>
       <section class="tile">
         <h2>The map</h2>

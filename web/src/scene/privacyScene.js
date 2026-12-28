@@ -55,6 +55,15 @@ function services({ M, V, add, box, solid, segments }) {
   }
 }
 
+// The connection held open to BusOne: a steady line, along which word of new positions comes.
+function notices({ M, V, box, path, moving, moving3d }) {
+  const from = V(-2.2, 2.6, -1.6), to = V(BUS[0] - 2.3, 1.8, BUS[1] - 1.1);
+  const line = new THREE.QuadraticBezierCurve3(from, V((from.x + to.x) / 2, 4.6, (from.z + to.z) / 2), to);
+  path(line.getPoints(40), M.sageLine);
+  const word = moving(box(.3, .3, .3, [0, 0, 0], { fill: M.sage }));
+  moving3d.push((time) => { word.position.copy(line.getPoint(1 - ((time * .5) % 1))); });
+}
+
 // What goes out, and what comes back.
 function traffic({ M, V, box, moving, moving3d, dashed }) {
   [[BUS, 2.6], [SHEET, 2.4], [HOST, 3.4]].forEach(([[x, z], y], n) => {
@@ -76,7 +85,7 @@ export function create(canvas, layer, { moving }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color();
   const kit = createKit(scene);
-  for (const build of [devices, position, services, traffic]) build(kit);
+  for (const build of [devices, position, services, traffic, notices]) build(kit);
   bake(scene, kit.movers);
 
   const at = (x, y, z) => new THREE.Vector3(x, y, z);

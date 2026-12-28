@@ -3,6 +3,7 @@
 Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## Unreleased
+- Buses on the map move as soon as BusOne has a new position, instead of up to 30 seconds later.
 
 ## 0.2.0 (2026-12-28)
 - The site is online, on Cloudflare Pages.

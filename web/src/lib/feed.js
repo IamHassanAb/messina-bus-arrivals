@@ -3,6 +3,9 @@ import { FEED_URL, indexFeed, isFresh } from './live.js';
 import { VEHICLES_URL } from './vehicles.js';
 
 export const POLL_SECONDS = 30;
+export const NOTICES_URL = 'wss://proxy.busone.app/messina/ws';
+const NOTICE_GAP = 5; // seconds; notices do not bring fetches any closer together than this
+const RECONNECT_SECONDS = 5; // doubles after each failed connection, up to a minute
 const TIMEOUT_MS = 10000;
 
 let waitUntil = 0; // set when BusOne asks us to slow down
@@ -43,10 +46,10 @@ function poller(url, parse) {
     }
   }
 
-  /** Fetches unless the last request is recent. Resolves to true if anything was requested. */
-  feed.refresh = () => {
+  /** Fetches unless the last request is within `gap` seconds. Resolves to true if anything was requested. */
+  feed.refresh = (gap = POLL_SECONDS - 2) => {
     if (pending) return pending;
-    if (Date.now() < waitUntil || Date.now() - requestedAt < (POLL_SECONDS - 2) * 1000) return Promise.resolve(false);
+    if (Date.now() < waitUntil || Date.now() - requestedAt < gap * 1000) return Promise.resolve(false);
     requestedAt = Date.now();
     pending = request().then(() => { pending = null; return true; });
     return pending;
@@ -59,6 +62,44 @@ const positions = poller(VEHICLES_URL, (feed) => feed);
 
 export const refresh = () => updates.refresh();
 export const refreshVehicles = () => positions.refresh();
+
+/**
+ * Stays connected to BusOne, which says when it has new bus positions, and fetches them then.
+ * `onNew` runs after each such fetch. The regular checks go on, so nothing is lost without this.
+ * Nothing is sent over the connection. Returns a function that closes it.
+ */
+export function watchVehicles(onNew) {
+  let socket;
+  let timer;
+  let wait = RECONNECT_SECONDS;
+  let stopped = false;
+
+  async function connect() {
+    enabled ??= liveEnabled();
+    if (!await enabled || stopped) return;
+    socket = new WebSocket(NOTICES_URL);
+    socket.onmessage = async ({ data }) => {
+      wait = RECONNECT_SECONDS;
+      let notice;
+      try { notice = JSON.parse(data); } catch { return; }
+      // BusOne repeats itself, and speaks of the other feeds too.
+      if (notice?.type !== 'vehicle_positions' || !(notice.timestamp > (positions.data?.header.timestamp ?? 0))) return;
+      if (await positions.refresh(NOTICE_GAP) && !stopped) onNew();
+    };
+    socket.onclose = () => {
+      if (stopped) return;
+      timer = setTimeout(connect, wait * 1000);
+      wait = Math.min(wait * 2, 60);
+    };
+  }
+
+  connect();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    socket?.close();
+  };
+}
 
 /** The predictions to show, and why there are none if there aren't. */
 export function current(epoch) {

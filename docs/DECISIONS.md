@@ -41,6 +41,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 031 | Host on Cloudflare Pages from 0.2.0, not GitHub Pages | Accepted 2026-12-27 | A preview link for every pull request serves as staging, and an earlier deployment can be restored from its dashboard. Changes the host in 022 |
 | 032 | The map and 3D libraries come from npm and are served with the site, not from jsDelivr | Accepted 2026-12-27 | The CDN made the browser tests flaky; `package-lock.json` fixes the versions. Changes where the library in 024 comes from |
 | 033 | The site's address is `bus.hassanab.com`, and publishing doesn't wait for ATM's next timetable | Accepted 2026-12-27 | A name of its own, and the site can be tried on real phones now; the page already says when the timetable has ended |
+| 034 | Bus positions are also fetched when BusOne's WebSocket says there are new ones. The 30 s check stays underneath, and live times use only that. Narrows 006; changes how often 026 asks | Accepted 2026-12-28 | New positions come every few seconds, so a marker could be half a minute behind for no reason. Server-Sent Events would suit, but BusOne offers none |
 
 ## How each decision shapes the architecture
 
@@ -78,3 +79,4 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 031 | A Cloudflare account and a deploy token in GitHub secrets; the daily build publishes there. | GitHub Pages: nothing new to sign up for, but no previews without building them. |
 | 032 | The site serves its own map and 3D code, so no visitor's browser asks a CDN for it. | A CDN: a smaller repository setup, but one more outside service and a hash to keep by hand. |
 | 033 | A DNS record on `hassanab.com` points at the host. The reuse questions to ATM and BusOne still come before 1.0.0. | The free `*.pages.dev` address: no DNS to set up. |
+| 034 | A connection to BusOne while the map shows, and small extra fetches of positions (about 500 bytes each) as they are published. | Polling only: simpler, with markers up to 30 s behind. |

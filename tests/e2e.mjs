@@ -72,6 +72,15 @@ function stubNetwork(data, { busoneDown, liveOff, location, timetableDown }) {
   window.busoneCalls = [];
   const reply = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
   if (location) navigator.geolocation.getCurrentPosition = (found) => found({ coords: location });
+  // Stands in for BusOne's notices: a test says what arrives, or drops the line.
+  window.sockets = [];
+  window.sent = [];
+  window.WebSocket = class {
+    constructor(url) { this.url = url; this.open = true; window.sockets.push(this); }
+    send(message) { window.sent.push(message); }
+    close() { this.open = false; this.onclose?.(); }
+    say(message) { this.onmessage?.({ data: JSON.stringify(message) }); }
+  };
   window.fetch = (input, init) => {
     const url = String(input.url ?? input);
     if (url.includes('proxy.busone.app')) {
@@ -238,6 +247,52 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  const fetched = (feed) => `window.busoneCalls.filter((url) => url.includes('${feed}')).length`;
+  const openLines = 'window.sockets.filter((socket) => socket.open).length';
+  const watching = async () => {
+    await open('?stop=1');
+    await until('window.sockets.length === 1', 'the connection', 40000);
+    await until(`${fetched('vehicle-positions')} === 1`, 'the first positions');
+  };
+
+  it('fetches bus positions as soon as BusOne says there are new ones', async () => {
+    await watching();
+    const { timestamp } = await js(`(() => ({ timestamp: Math.floor(Date.now() / 1000) }))()`);
+    const say = (type, at) => `window.sockets[0].say({ type: '${type}', timestamp: ${at}, count: 1 })`;
+    await sleep(6000); // past the shortest gap between two fetches
+    await js(say('trip_updates', timestamp + 60));
+    await js(say('vehicle_positions', timestamp - 600)); // nothing newer than what it has
+    await sleep(500);
+    assert.equal(await js(fetched('vehicle-positions')), 1);
+    await js(say('vehicle_positions', timestamp + 60));
+    // Well inside the 30 s of the regular check, so only the notice can have done this.
+    await until(`${fetched('vehicle-positions')} === 2`, 'new positions', 5000);
+    assert.equal(await js(fetched('trip-updates')), 1); // live times keep their own pace
+    assert.deepEqual(await js('window.sent'), []);
+    assert.deepEqual(errors, []);
+  });
+
+  it('closes the connection while the map or the page is out of sight', async () => {
+    await watching();
+    await click('#map-toggle');
+    await until(`${openLines} === 0`, 'the connection to close');
+    await click('#map-toggle');
+    await until(`${openLines} === 1`, 'it to open again');
+    const hide = (hidden) => js(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${hidden} }); document.dispatchEvent(new Event('visibilitychange'))`);
+    await hide(true);
+    assert.equal(await js(openLines), 0);
+    await hide(false);
+    await until(`${openLines} === 1`, 'it to open again');
+    assert.deepEqual(errors, []);
+  });
+
+  it('connects again after the line drops', async () => {
+    await watching();
+    await js(`window.sockets[0].open = false; window.sockets[0].onclose()`);
+    await until(`window.sockets.length === 2 && ${openLines} === 1`, 'a new connection', 15000);
+    assert.deepEqual(errors, []);
+  });
+
   it('keeps the timetable when BusOne is down', async () => {
     await open('?stop=1', { busoneDown: true });
     await statusIs('No live times');
@@ -253,6 +308,7 @@ describe('stop page', () => {
     await until(`!document.getElementById('map-toggle').hidden`, 'the map', 40000);
     await sleep(1000);
     assert.equal(await js('window.busoneCalls.length'), 0);
+    assert.equal(await js('window.sockets.length'), 0);
   });
 
   it('works without the map library', async () => {
@@ -631,6 +687,10 @@ describe('stop page', () => {
     const called = await js('[...new Set(window.busoneCalls)]');
     assert.ok(called.length && called.every((url) => feeds.includes(url)), called.join(' '));
     assert.equal(await js('window.busoneName'), `messina-bus-arrivals (${base}app/)`);
+    // The held connection too: BusOne's address alone, and nothing sent along it.
+    await until('window.sockets.length === 1', 'the connection');
+    assert.equal(await js('window.sockets[0].url'), 'wss://proxy.busone.app/messina/ws');
+    assert.deepEqual(await js('window.sent'), []);
     assert.equal(await js('document.cookie'), '');
     assert.deepEqual(await js('Object.keys(localStorage)'), []);
   });
