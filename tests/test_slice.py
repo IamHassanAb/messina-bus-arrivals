@@ -78,6 +78,9 @@ class PageLogicTests(unittest.TestCase):
     def test_grouping_and_nearby(self):
         self.run_script("check_places.mjs")
 
+    def test_stop_search(self):
+        self.run_script("check_search.mjs")
+
     def test_engine(self):
         self.run_script("check_engine.mjs")
 
