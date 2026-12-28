@@ -106,6 +106,9 @@ class PageLogicTests(unittest.TestCase):
     def test_live_overlay(self):
         self.run_script("check_live.mjs")
 
+    def test_journeys(self):
+        self.run_script("check_router.mjs")
+
     def run_script(self, name):
         subprocess.run(["node", str(Path(__file__).resolve().parent / name)], check=True)
 
