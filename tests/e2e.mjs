@@ -579,7 +579,11 @@ describe('stop page', () => {
         const header = await js(`(() => { const header = document.querySelector('header'); return {
           height: header.offsetHeight,
           home: header.querySelector('.brand a').getAttribute('href'),
-          links: [...header.querySelectorAll('nav a')].map((a) => a.textContent),
+          // Only those a user can see: drawn, not invisible, and within the screen.
+          links: [...header.querySelectorAll('nav a')].filter((a) => {
+            const box = a.getBoundingClientRect();
+            return a.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && box.width > 0 && box.left >= 0 && box.right <= innerWidth;
+          }).map((a) => a.textContent),
           buttons: [...header.querySelectorAll('button')].map((b) => b.id),
           current: header.querySelector('[aria-current="page"]').textContent,
         }; })()`);
@@ -619,9 +623,13 @@ describe('stop page', () => {
     await open('');
     const link = await js(`[...document.querySelectorAll('footer a')].find((a) => a.textContent === 'Licences').href`);
     const licences = await (await fetch(link)).text();
-    for (const needed of ['maplibre-gl', 'Redistributions in binary form', 'three', '@vue/', '@fontsource/fraunces', '@fontsource/jetbrains-mono', 'SIL OPEN FONT LICENSE']) {
-      assert.ok(licences.includes(needed), needed);
-    }
+    // Each in its own section, so that one library's notice cannot stand in for another's.
+    const section = (name) => licences.split(/^## /m).find((part) => part.startsWith(name)) ?? '';
+    for (const [name, notice] of [
+      ['maplibre-gl', /Copyright[\s\S]*Redistributions in binary form/], ['three', /Copyright[\s\S]*Permission is hereby granted/],
+      ['@vue/runtime-core', /Copyright[\s\S]*Permission is hereby granted/],
+      ['@fontsource/fraunces', /Copyright[\s\S]*SIL OPEN FONT LICENSE/], ['@fontsource/jetbrains-mono', /Copyright[\s\S]*SIL OPEN FONT LICENSE/],
+    ]) assert.match(section(name), notice, name);
   });
 
   it('explains ≈ only where a time has it', async () => {
