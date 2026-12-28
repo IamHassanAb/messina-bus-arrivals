@@ -6,6 +6,12 @@ const split = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').to
 /** The names write "Sant." for every saint. */
 const SAINTS = new Set(['santa', 'santo']);
 
+/** What a line can be asked for by: "8 BIS" as "8bis", "27-35" also by either half. */
+function codes(line) {
+  const parts = split(line);
+  return line.includes('-') ? [parts.join('-'), ...parts] : [parts.join('')];
+}
+
 /** Everything each stop can be found by, in the order results without a better claim are listed. */
 export function indexStops(stops, describe) {
   return Object.entries(stops)
@@ -15,7 +21,7 @@ export function indexStops(stops, describe) {
         id, name, lines, towards,
         // "D'Alcontres" is found by "alcontres" and by "dalcontres".
         words: [...split(name), ...split(name.replace(/['’]/g, ''))],
-        calls: lines.map((line) => split(line).join('')),
+        calls: lines.flatMap(codes),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }) || Number(a.id) - Number(b.id));
@@ -31,9 +37,20 @@ function rank(stop, word) {
   return at === 0 ? 3 : 4;
 }
 
+/** The typed words, with "8 bis" and "27-35" put back together where they name a line. */
+function typed(query, lines) {
+  const words = split(query);
+  for (let i = 0; i + 1 < words.length; i += 1) {
+    const [first, second] = [words[i], words[i + 1]];
+    const line = [`${first}-${second}`, /^[a-z]/.test(second) ? first + second : ''].find((code) => lines.has(code));
+    if (line) words.splice(i, 2, line);
+  }
+  return words;
+}
+
 /** The stops that fit every typed word, best first. */
 export function findStops(index, query) {
-  const asked = split(query);
+  const asked = typed(query, new Set(index.flatMap((stop) => stop.calls)));
   if (!asked.length) return [];
   const found = [];
   for (const stop of index) {

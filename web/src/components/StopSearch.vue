@@ -35,6 +35,7 @@ defineExpose({ cancel });
 
 // Not v-model, which waits for a phone keyboard to finish each word.
 function onInput(event) {
+  cancel(); // a location still on its way would list stops beside the results
   query.value = event.target.value;
   shown.value = SHOWN;
 }
@@ -70,6 +71,7 @@ function locate() {
   query.value = '';
   asked += 1;
   const mine = asked;
+  document.activeElement?.blur(); // closes the keyboard, so the map returns with the answer
   navigator.geolocation.getCurrentPosition(({ coords }) => {
     if (mine !== asked) return;
     note.value = coords.accuracy > 100 ? 'Your location is only approximate.' : '';
@@ -91,7 +93,7 @@ function locate() {
         aria-label="Stop name, number or line" placeholder="Stop, number or line"
         @input="onInput" @focus="touch.matches && emit('typing', true)"
       >
-      <button id="nearby" type="button" @click="locate">Near me</button>
+      <button id="nearby" type="button" @mousedown.prevent @click="locate">Near me</button>
     </form>
     <!-- The box keeps the focus while the results are tapped, so the keyboard stays and the map does
          not return and move them first. Not every browser gives a tapped button the focus itself. -->

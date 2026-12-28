@@ -5,7 +5,7 @@ Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 ## Unreleased
 - A test page, `/location-test.html`, shows what your browser reports as your position. The page keeps the results to itself.
 - A tidier header and footer. The header is the same on every page; "Hide map" is on the map and "Pause motion" on the drawing. The footer is grouped, and the map screen has a short one.
-- Stops are searched in a list under the box, by name, number or line, with or without accents. Nothing is chosen until you tap a stop or press Enter, so a number such as 103 can be typed in full.
+- Stops are searched in a list under the box, by name, by number or by a line that leaves from there, with or without accents. Nothing is chosen until you tap a stop or press Enter, so a number such as 103 can be typed in full.
 - The licences of the libraries and fonts the site is built from are linked from the footer.
 - Buses on the map move as soon as BusOne has a new position, instead of up to 30 seconds later.
 - Garbled stop names read correctly again: "Mestat. SSina" is now "Messina".
