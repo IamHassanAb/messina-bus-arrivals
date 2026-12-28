@@ -1,6 +1,6 @@
 # Plan for 0.2.0: Vue, new pages, online
 
-Status: agreed, 2026-12-27. Each step below is one pull request, built as written. A change of mind goes into this file first.
+Status: built and released 2026-12-28, agreed 2026-12-27. Each step below is one pull request, built as written. A change of mind goes into this file first.
 
 ## Done when
 - Home, the bus app, Contact and Privacy work and look right on phones, tablets, laptops and large screens.

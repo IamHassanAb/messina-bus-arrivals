@@ -1,11 +1,11 @@
 # Roadmap
 
-Status: 2026-12-27 · One section per version ([VERSIONING](VERSIONING.md)). Order matters more than dates, and none are promised. Built in this repository with Claude Code, without app builders.
+Status: 2026-12-28 · One section per version ([VERSIONING](VERSIONING.md)). Order matters more than dates, and none are promised. Built in this repository with Claude Code, without app builders.
 
 | Version | Theme | Needs a server |
 |---|---|---|
-| **0.1.0** | Arrivals, map, live times, buses on the way | No |
-| 0.2.0 | Vue, the new pages, online | No |
+| 0.1.0 | Arrivals, map, live times, buses on the way | No |
+| **0.2.0** | Vue, the new pages, online | No |
 | 0.3.0 | Installable app and favourites | No |
 | 0.4.0 | Backend: favourites on all your devices | Yes |
 | 0.5.0 | How late buses usually run | Yes, always on |
@@ -14,14 +14,14 @@ Status: 2026-12-27 · One section per version ([VERSIONING](VERSIONING.md)). Ord
 ## Watch first: the timetable ends
 The calendars end on 31 Dec 2026. BusOne has added only 2 Jan, for line 34, marked provisional. Until ATM publishes a new timetable, most stops will show no departures from 1 Jan, whatever the version.
 
-## 0.1.0: what exists now
+## 0.1.0
 - Build script, snapshot and tests; the Python reference in `reference/`.
 - Stop page with scheduled and live times, search and nearby stops.
 - Map with paired stops (decisions 024, 025) and buses on their way to the chosen stop (026).
 - Checked in desktop Edge (headless) at phone size. Not deployed, and not tried on a real phone.
 
 ## 0.2.0: Vue, new pages, online
-The step-by-step plan is [PLAN-0.2.0](PLAN-0.2.0.md).
+Released 2026-12-28; the checks on real phones below are still to do. The step-by-step plan is [PLAN-0.2.0](PLAN-0.2.0.md).
 - Page code moves to Vue with Vite. The timetable, live, bus and pairing modules stay as they are, with their tests.
 - Home, Contact and Privacy, and the bus app at `/app/`, each laid out for phones, tablets, laptops and large screens.
 - The look follows the owner's portfolio: cream and plum, terracotta and sage, Fraunces with JetBrains Mono, light and dark. Fonts are served from the site.
