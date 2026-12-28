@@ -49,6 +49,8 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 039 | Live position is off until asked for, follows until the user moves the map, and pauses with the page. Stops near the user are listed again after 50 m, until they pick something else. | Following from the start: battery, and the path shows in the map images loaded without being asked for. |
 | 040 | The arrivals page may be 45 KiB before the map, up from 40: the stop list, "Near me", setting the position and live position took it there. | Loading them only when first used: a wait on the first tap, on a phone network, to save about 3 KiB. |
 | 041 | The data file names each trip's last stop, with the time and place in the trip, beside the trip itself (data format 2). `departures` still lists only where one can board. | Listing the last stop among the departures: every reader would have to take it out again. |
+| 042 | Journeys are found in the browser by the project's own route finder (RAPTOR), on the data file already loaded: no position leaves the device. | A hosted planner (Transitous): it would receive where the user is and wants to go, and had no ATM buses after 31 December. An existing library: GPL-3.0, or a second data file for every date. |
+| 043 | A stop up to 500 m away is walked to; one up to 1 km only when that arrives at least 10 minutes sooner. | 500 m alone: from Torre Faro at 22:00 it offered the next morning. 1 km alone: a quarter of an hour on foot to save a minute. |
 
 ## How each decision shapes the architecture
 

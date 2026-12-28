@@ -23,6 +23,7 @@ Tests: `python -m unittest discover -s tests -v`, and `npm run test:e2e` for the
 | [DATA-SOURCES](docs/DATA-SOURCES.md) | Sources, terms, validation evidence |
 | [DATA-CONTRACT](docs/DATA-CONTRACT.md) | Published files and how the live feed is read |
 | [ARRIVAL-RULES](docs/ARRIVAL-RULES.md) | How arrivals are computed |
+| [JOURNEY-RULES](docs/JOURNEY-RULES.md) | How journeys between two places are found |
 | [PILLARS](docs/PILLARS.md) | The 8 production pillars, sized for an unattended project |
 | [DECISIONS](docs/DECISIONS.md) | Decision log |
 | [PROPOSAL-static-first](docs/PROPOSAL-static-first.md) | Why static-first was chosen |
