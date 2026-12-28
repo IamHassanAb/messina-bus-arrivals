@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Location test</title>
+  <link rel="stylesheet" href="/src/styles/base.css">
+</head>
+<body>
+  <main>
+    <h1>Location test</h1>
+    <p>Shows what this browser reports as your position, to find out why "Near me" can be wrong. Nothing is sent anywhere.</p>
+    <p>Stand somewhere you know, tap Start, and keep this page open for about a minute.</p>
+    <p><label><input id="coords" type="checkbox"> Show coordinates (leave off to share the results without saying where you are)</label></p>
+    <p><button id="start" type="button">Start</button> <button id="copy" type="button" hidden>Copy results</button></p>
+    <pre id="result" role="log" tabindex="0" aria-label="Results"></pre>
+  </main>
+  <script type="module">
+    import { metres } from '/src/lib/places.js';
+
+    const WATCH_SECONDS = 30;
+    const byId = (id) => document.getElementById(id);
+    let entries = []; // {text} or {label, position, seconds}
+    let first = null; // the first position, to measure movement from
+
+    const line = (entry) => {
+      if (entry.text !== undefined) return entry.text;
+      const { coords, timestamp } = entry.position;
+      const parts = [
+        entry.label,
+        `accuracy ${Math.round(coords.accuracy)} m`,
+        `${Math.max(0, Math.round((entry.at - timestamp) / 1000))} s old`,
+        `${Math.round(metres(first.latitude, first.longitude, coords.latitude, coords.longitude))} m from the first`,
+      ];
+      if (byId('coords').checked) parts.push(`${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`);
+      return `- ${parts.join(' · ')}`;
+    };
+    const show = () => { byId('result').textContent = entries.map(line).join('\n'); };
+    const say = (text) => { entries.push({ text }); show(); };
+    const add = (label, position) => {
+      first ??= position.coords;
+      entries.push({ label, position, at: Date.now() });
+      show();
+    };
+
+    const ask = (label, options) => new Promise((resolve) => {
+      const started = performance.now();
+      const after = () => `after ${((performance.now() - started) / 1000).toFixed(1)} s`;
+      navigator.geolocation.getCurrentPosition(
+        (position) => { add(after(), position); resolve(true); },
+        (error) => { say(`- ${label} failed ${after()}: ${error.message || `error ${error.code}`}`); resolve(false); },
+        options,
+      );
+    });
+
+    const watch = (options) => new Promise((resolve) => {
+      const started = performance.now();
+      const id = navigator.geolocation.watchPosition(
+        (position) => add(`${((performance.now() - started) / 1000).toFixed(1)} s`, position),
+        (error) => say(`- error: ${error.message || `error ${error.code}`}`),
+        options,
+      );
+      setTimeout(() => { navigator.geolocation.clearWatch(id); resolve(); }, WATCH_SECONDS * 1000);
+    });
+
+    async function permission() {
+      try {
+        return (await navigator.permissions.query({ name: 'geolocation' })).state;
+      } catch {
+        return 'unknown';
+      }
+    }
+
+    async function run() {
+      byId('start').disabled = true;
+      byId('copy').hidden = true;
+      entries = [];
+      first = null;
+      say(`Browser: ${navigator.userAgent}`);
+      say(`Permission before asking: ${await permission()}`);
+      if (!window.isSecureContext || !navigator.geolocation) {
+        say('This browser only shares your location with a secure (https) page.');
+      } else {
+        say('\nAs "Near me" asks:');
+        // The same options as the search box uses (components/StopSearch.vue).
+        await ask('Near me', { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+        say('\nRough position (no GPS asked for):');
+        await ask('Rough', { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 });
+        say(`\nWatching for ${WATCH_SECONDS} s:`);
+        await watch({ enableHighAccuracy: true, maximumAge: 0 });
+        const positions = entries.filter((entry) => entry.position);
+        say(positions.length
+          ? `\nDone. ${positions.length} positions, best accuracy ${Math.round(Math.min(...positions.map((entry) => entry.position.coords.accuracy)))} m.`
+          : '\nDone. No position at all.');
+      }
+      byId('start').disabled = false;
+      byId('copy').hidden = false;
+    }
+
+    byId('start').addEventListener('click', run);
+    byId('coords').addEventListener('change', show);
+    byId('copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(byId('result').textContent);
+        byId('copy').textContent = 'Copied';
+      } catch {
+        byId('copy').textContent = 'Select the text and copy it';
+      }
+    });
+  </script>
+</body>
+</html>
