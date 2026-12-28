@@ -1272,7 +1272,7 @@ describe('stop page', () => {
     await card();
     await until(`document.querySelector('article.journey').textContent.includes('late')`, 'the live times');
     const [first] = await cards();
-    assert.match(first, /1 change .*8 towards Port .*Alpha Street live · 3 min late .*Beta Square (live|scheduled).*42 towards Depot .*Beta Square scheduled .*Omega Depot/);
+    assert.match(first, /1 change .*8 towards Port .*Alpha Street live · 3 min late .*Beta Square scheduled.*42 towards Depot .*Beta Square scheduled .*Omega Depot/);
     assert.equal(await js('location.search'), ''); // neither end goes into the address
     assert.equal(await js(`document.getElementById('to-box').value`), 'Omega Depot');
     assert.deepEqual(errors, []);
@@ -1300,6 +1300,24 @@ describe('stop page', () => {
     await until(`document.getElementById('show-map') !== null`, 'the map to be hidden');
     await sleep(200);
     assert.ok((await cards()).length);
+    assert.deepEqual(errors, []);
+  });
+
+  it('goes on from where "Near me" last found you', async () => {
+    await directions({ location: AT_ALPHA });
+    await choose('to', 'beta', 'Beta Square');
+    await card();
+    assert.match(await text('#walk-all'), /about 1[12] min/);
+    // Half way to Beta Square by now.
+    await js(`navigator.geolocation.watchPosition = (found) => {
+      setTimeout(() => found({ coords: { latitude: 38.1925, longitude: 15.552, accuracy: 20 }, timestamp: Date.now() }), 0);
+      return 1;
+    }`);
+    await click('#mode-departures');
+    await click('#nearby');
+    await until(`document.querySelector('#choices button') !== null`, 'the stops near you');
+    await click('#mode-directions');
+    await until(`/about [567] min/.test(document.getElementById('walk-all')?.textContent)`, 'the shorter walk');
     assert.deepEqual(errors, []);
   });
 

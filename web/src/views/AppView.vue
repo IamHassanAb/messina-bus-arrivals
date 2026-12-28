@@ -198,6 +198,7 @@ function onLocating() {
   choices.value = null;
   position = null;
   known.value = null;
+  directions.value?.at(null); // a new position is on its way
   map.value?.showUser();
 }
 
@@ -205,7 +206,9 @@ function onLocated({ latitude, longitude, accuracy }, usable) {
   position = [latitude, longitude, accuracy, usable];
   framed = stopId.value; // the next bus must not pull the map away again
   map.value?.showUser(...position);
-  if (usable) offer('Stops near you', nearestPlaces(timetable.value.places, latitude, longitude));
+  if (!usable) return;
+  directions.value?.at({ lat: latitude, lon: longitude });
+  offer('Stops near you', nearestPlaces(timetable.value.places, latitude, longitude));
 }
 
 function togglePlacing() {
@@ -247,6 +250,7 @@ const live = useLivePosition({
     following.value = false;
     fix = null;
     known.value = null;
+    directions.value?.at(null);
     map.value?.showUser();
     liveNote.value = 'Location is not allowed. You can set your position on the map, or search for a stop.';
   },
@@ -266,9 +270,15 @@ function liveOff() {
   map.value?.showUser();
 }
 
+/** The user's own switching off: directions go on from the last position. */
+function stopFollowing() {
+  if (known.value) directions.value?.at(known.value);
+  liveOff();
+}
+
 /** Off, then following; after the user has moved the map, back to them; while following, off. */
 function toggleLive() {
-  if (live.on.value && following.value) return liveOff();
+  if (live.on.value && following.value) return stopFollowing();
   if (!live.on.value && !(window.isSecureContext && navigator.geolocation)) {
     liveNote.value = 'This browser only shares your location with a secure (https) page.';
     return;
@@ -335,7 +345,7 @@ function onMapReady() {
 async function toggleMap() {
   mapHidden.value = !mapHidden.value;
   placing.value = false;
-  liveOff(); // its button goes with the map
+  stopFollowing(); // its button goes with the map
   await nextTick();
   document.getElementById(mapHidden.value ? 'show-map' : 'map-toggle')?.focus(); // the button pressed has gone
   if (!mapHidden.value) map.value?.resize();

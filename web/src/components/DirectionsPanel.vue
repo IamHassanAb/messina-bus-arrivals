@@ -152,8 +152,6 @@ const spots = computed(() => [from.value, to.value].map((end) => {
   const at = point(end);
   return at ? `${at.lat.toFixed(3)},${at.lon.toFixed(3)}` : '';
 }).join(' '));
-// Live position can be switched off under a journey: the last position it gave still serves.
-watch(() => props.known, (next, last) => { if (!next && last) located.value = last; });
 const minute = computed(() => Math.floor(props.now.getTime() / 60000));
 // Read again as time passes, so that a bus cancelled meanwhile is planned around.
 const cancelled = computed(() => cancelledTrips(feed.current(props.now.getTime() / 1000).index).sort().join());
@@ -196,13 +194,16 @@ const journeys = computed(() => {
   return answer.value.journeys.map((journey) => withLive(journey, index, now, epoch));
 });
 const note = computed(() => {
+  const lost = 'Your position is not known. Choose a place or a stop instead.';
   if (!to.value) return 'Choose where you are going.';
   if (!from.value) return 'Choose where you start.';
   if (answer.value) return noJourney(answer.value);
-  return ready.value ? 'Looking for ways there…' : said.value;
+  return ready.value ? 'Looking for ways there…' : said.value || lost;
 });
 
 defineExpose({
+  // The position to go on with until the next question, or null to forget the last one.
+  at(position) { located.value = position; },
   setPoint(which, { lat, lon }) { set(which, { label: 'Point on the map', lat, lon }); },
   setStop(which, id) { set(which, stopEnd(id)); },
 });
