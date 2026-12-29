@@ -9,7 +9,7 @@ import { romeNow } from '../lib/engine.js';
 import * as feed from '../lib/feed.js';
 import { duration, rounded, stopDetails } from '../lib/format.js';
 import { noJourney, withLive } from '../lib/journey.js';
-import { journeyKey, journeyPath, pathsFor } from '../lib/path.js';
+import { drawnWay, journeyKey, journeyPath, pathsFor, wayKey } from '../lib/path.js';
 import { cancelledTrips } from '../lib/live.js';
 import { findPosition, USABLE_METRES } from '../lib/locate.js';
 import { buildNetwork, planJourneys } from '../lib/router.js';
@@ -200,7 +200,7 @@ const journeys = computed(() => {
 });
 // The way drawn on the map: the one the user picked, for as long as it is offered, or the first.
 const picked = ref('');
-const onMap = computed(() => journeys.value.find((journey) => journeyKey(journey) === picked.value) ?? journeys.value[0]);
+const onMap = computed(() => drawnWay(journeys.value, picked.value));
 let pathsFile = null; // the lines' paths, asked for when there is first something to draw
 let fitNext = false;
 let drawing = 0; // the latest drawing: an older one still waiting for the paths is dropped
@@ -216,9 +216,10 @@ function loadPaths() {
 async function draw() {
   drawing += 1;
   const mine = drawing;
-  if (!onMap.value) return emit('draw', null);
+  // An end can be lost while its cards are out of sight, and then there is nothing to draw.
+  if (!onMap.value || !ready.value) return emit('draw', null);
   const paths = await loadPaths();
-  if (mine !== drawing || !onMap.value) return;
+  if (mine !== drawing || !onMap.value || !ready.value) return;
   emit('draw', journeyPath(onMap.value, point(from.value), point(to.value), props.snapshot, paths), fitNext);
   fitNext = false;
 }
@@ -226,8 +227,8 @@ async function draw() {
 watch(() => (onMap.value ? `${journeyKey(onMap.value)}|${spots.value}` : ''), draw);
 
 function showOnMap(journey) {
-  const same = journeyKey(journey) === journeyKey(onMap.value);
-  picked.value = journeyKey(journey);
+  const same = wayKey(journey) === wayKey(onMap.value);
+  picked.value = wayKey(journey);
   fitNext = true;
   if (same) draw(); // nothing changes, but the map may have been moved
   emit('map');

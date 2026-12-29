@@ -31,7 +31,7 @@ How the route finder (`web/src/lib/router.js`) gets from one point to another, a
 - When live position moves the start or end by about 100 m, the ways are worked out again.
 - With no timetable for the date, the page says so, never that there is no route.
 - A bus that left its stop before the question is not offered, even if it is running late.
-- One way is drawn on the map: the first, or the one picked with "Show on the map". Each bus follows its line's own path; walks are dashed straight lines, not streets to follow. A bus whose path is not known is a faint straight line.
+- One way is drawn on the map: the first, or the one picked with "Show on the map", which stays picked when a later bus of the same lines takes over. Each bus follows its line's own path, joined to the stops where it is boarded and left; walks are dashed straight lines, not streets to follow. A bus whose path is not known is a faint straight line.
 
 ## Taken for granted
 The data file keeps one time for each stop, and the finder lets a passenger off anywhere. That matches the timetable as long as:

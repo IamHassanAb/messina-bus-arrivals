@@ -1305,7 +1305,45 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  const LINE_PIXELS = 700;
   const boards = () => js(`[...document.querySelectorAll('.board')].map((board) => board.textContent).join()`);
+
+  /** How many pixels of the map have the colour the bus lines are drawn in. */
+  async function linePixels() {
+    const box = JSON.parse(await js(`JSON.stringify(document.querySelector('.maplibregl-canvas').getBoundingClientRect())`));
+    const { data } = await send('Page.captureScreenshot', { format: 'png', clip: { x: box.x, y: box.y, width: box.width, height: box.height, scale: 1 } });
+    const { result } = await send('Runtime.evaluate', {
+      awaitPromise: true,
+      returnByValue: true,
+      expression: `(async () => {
+        const image = new Image();
+        image.src = 'data:image/png;base64,${data}';
+        await image.decode();
+        const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+        context.drawImage(image, 0, 0);
+        const all = context.getImageData(0, 0, image.width, image.height).data;
+        context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--warm-solid');
+        context.fillRect(0, 0, 1, 1);
+        const wanted = context.getImageData(0, 0, 1, 1).data;
+        let count = 0;
+        for (let i = 0; i < all.length; i += 4) {
+          if ([0, 1, 2].every((c) => Math.abs(all[i + c] - wanted[c]) < 12)) count += 1;
+        }
+        return count;
+      })()`,
+    });
+    return result.value;
+  }
+
+  // The rings at its stops and ends alone give about 440 here, and about 1000 with the line.
+  async function lineDrawn() {
+    let count = 0;
+    for (let tries = 0; tries < 50 && count < LINE_PIXELS; tries += 1) {
+      await sleep(200);
+      count = await linePixels();
+    }
+    assert.ok(count >= LINE_PIXELS, `only ${count} pixels of line on the map`);
+  }
 
   it('draws the way on the map, with each line where it is boarded', async () => {
     await directions({ journeys: true, location: AT_ALPHA });
@@ -1314,6 +1352,7 @@ describe('stop page', () => {
     await choose('to', 'omega', 'Omega Depot');
     await until(`document.querySelectorAll('.board').length === 2`, 'the lines on the map');
     assert.equal(await boards(), '8,42');
+    await lineDrawn();
     assert.equal(await js('window.pathsAsked'), 1);
     assert.equal(await js(`document.querySelector('.on-card-map')`), null); // one way: nothing to choose
     await click('#mode-departures');
@@ -1332,11 +1371,45 @@ describe('stop page', () => {
     assert.equal(await pressed(), 'true,false');
     await click('#map-toggle');
     await until(`document.getElementById('show-map') !== null`, 'the map to be hidden');
-    await js(`document.querySelectorAll('.on-card-map')[1].click()`);
+    await js(`const other = document.querySelectorAll('.on-card-map')[1]; other.focus(); other.click()`);
     await until(`document.getElementById('show-map') === null`, 'the map back');
     await until(`document.querySelectorAll('.board').length === 1`, 'the other way');
     assert.equal(await boards(), '3');
     assert.equal(await pressed(), 'false,true');
+    await sleep(200);
+    assert.equal(await js(`document.activeElement === document.querySelectorAll('.on-card-map')[1]`), true);
+    assert.deepEqual(errors, []);
+  });
+
+  it('stops following you when a way is to be seen', async () => {
+    await directions({ journeys: true, choice: true, location: AT_ALPHA });
+    await mapReady();
+    const following = () => js(`document.getElementById('live').classList.contains('following')`);
+    await click('#live');
+    assert.equal(await following(), true);
+    await choose('to', 'omega', 'Omega Depot');
+    await until(`document.querySelectorAll('.board').length === 2`, 'the soonest way');
+    assert.equal(await following(), false);
+    await click('#live'); // back to where I am
+    assert.equal(await following(), true);
+    await js(`document.querySelectorAll('.on-card-map')[1].click()`);
+    await until(`document.querySelectorAll('.board').length === 1`, 'the other way');
+    assert.equal(await following(), false);
+    assert.deepEqual(errors, []);
+  });
+
+  it('takes the way off the map when its start is lost out of sight', async () => {
+    await directions({ journeys: true, location: AT_ALPHA });
+    await mapReady();
+    await choose('to', 'omega', 'Omega Depot');
+    await until(`document.querySelectorAll('.board').length === 2`, 'the lines on the map');
+    await click('#mode-departures');
+    await js(`navigator.geolocation.watchPosition = () => 1`); // no new position arrives
+    await click('#nearby');
+    await sleep(500);
+    await click('#mode-directions');
+    await sleep(500);
+    assert.equal(await boards(), '');
     assert.deepEqual(errors, []);
   });
 

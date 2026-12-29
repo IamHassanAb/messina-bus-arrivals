@@ -28,6 +28,8 @@ function ridden(leg, paths) {
   return from === undefined || to === undefined ? null : decode(path.line).slice(from, to + 1);
 }
 
+const busLegs = (journey) => journey.legs.filter((leg) => leg.type === 'bus');
+
 /**
  * What to draw for a journey from one {lat, lon} to another. `lines` are the legs in order, as
  * {walk, rough, points}; `rough` marks a bus drawn straight for want of its path. `calls` are the
@@ -49,7 +51,8 @@ export function journeyPath(journey, from, to, { stops, routes }, paths) {
       continue;
     }
     const along = ridden(leg, paths);
-    lines.push({ walk: false, rough: !along, points: along ?? [at(leg.from), at(leg.to)] });
+    // Joined to both stops: a few stand well off their line, and the bus still serves them.
+    lines.push({ walk: false, rough: !along, points: [at(leg.from), ...along ?? [], at(leg.to)] });
     for (const id of [leg.from, leg.to]) calls.push(at(id));
     const [, , colour, textColour] = routes[leg.routeId];
     boards.push({ point: at(leg.from), route: leg.route, colour, textColour });
@@ -58,7 +61,10 @@ export function journeyPath(journey, from, to, { stops, routes }, paths) {
 }
 
 /** What tells one journey from another, however its times move. */
-export const journeyKey = (journey) => journey.legs
-  .filter((leg) => leg.type === 'bus')
-  .map((leg) => `${leg.tripId}:${leg.from}:${leg.to}`)
-  .join(' ');
+export const journeyKey = (journey) => busLegs(journey).map((leg) => `${leg.tripId}:${leg.from}:${leg.to}`).join(' ');
+
+/** The same lines between the same stops, whichever trips run them. */
+export const wayKey = (journey) => busLegs(journey).map((leg) => `${leg.routeId}:${leg.from}:${leg.to}`).join(' ');
+
+/** The way to draw: the picked one for as long as it is offered, even by a later bus, or the first. */
+export const drawnWay = (journeys, picked) => journeys.find((journey) => wayKey(journey) === picked) ?? journeys[0];

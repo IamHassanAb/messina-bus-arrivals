@@ -346,19 +346,23 @@ function onMapReady() {
   update();
 }
 
-async function toggleMap() {
-  mapHidden.value = !mapHidden.value;
+async function setMapHidden(hidden) {
+  mapHidden.value = hidden;
   placing.value = false;
   stopFollowing(); // its button goes with the map
   await nextTick();
-  document.getElementById(mapHidden.value ? 'show-map' : 'map-toggle')?.focus(); // the button pressed has gone
-  if (!mapHidden.value) {
+  if (!hidden) {
     map.value?.resize();
     // Framed again: while hidden the map had no size of its own to fit a journey into.
     if (mode.value === 'directions') map.value?.showJourney(journeyDrawn, true);
   }
   tick();
   update();
+}
+
+async function toggleMap() {
+  await setMapHidden(!mapHidden.value);
+  document.getElementById(mapHidden.value ? 'show-map' : 'map-toggle')?.focus(); // the button pressed has gone
 }
 
 /** Between a stop's departures and the ways from here to there. */
@@ -404,12 +408,15 @@ function onJourneyEnds(from, to, fit) {
 
 function onDraw(journey, fit) {
   journeyDrawn = journey;
-  if (mode.value === 'directions') map.value?.showJourney(journey, fit);
+  if (mode.value !== 'directions') return;
+  if (fit) following.value = false; // or the next position would take the map off the way
+  map.value?.showJourney(journey, fit);
 }
 
-/** A way picked to be seen on a map that may be hidden. */
+/** A way picked to be seen on a map that may be hidden. The focus stays on its button. */
 function onShowOnMap() {
-  if (mapHidden.value) toggleMap();
+  following.value = false;
+  if (mapHidden.value) setMapHidden(false);
 }
 
 function onAsking(asking) {
