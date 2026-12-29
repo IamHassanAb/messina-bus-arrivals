@@ -25,7 +25,7 @@ const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.m
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A small timetable and live feed around the present moment. */
-function fixtures({ ended = false, pair = false, modelled = false, many = false, terminus = false, journeys = false, cancelled } = {}) {
+function fixtures({ ended = false, pair = false, modelled = false, many = false, terminus = false, journeys = false, choice = false, cancelled } = {}) {
   const epoch = Math.floor(Date.now() / 1000);
   const { date, secs } = romeNow(new Date(epoch * 1000));
   const startDate = date.replaceAll('-', '');
@@ -67,6 +67,18 @@ function fixtures({ ended = false, pair = false, modelled = false, many = false,
       late: ['q', 'daily', 'Depot', '3', secs + 1500, 2],
     };
     data.snapshot.departures = { 1: data.snapshot.departures[1], 2: [[secs + 900, 'late', 1]] }; // only the first line 8 bus makes it
+    data.snapshot.meta.source_sha256 = 'made-up';
+    data.paths = {
+      format: 1, source_sha256: 'made-up',
+      paths: [{ line: [3819000, 1555000, 4000, 3000], seq: [2, 3], at: [0, 1] }, { line: [3823000, 1558000, 3000, 2000], seq: [1, 2], at: [0, 1] }],
+      trips: { t1: 0, t2: 0, late: 1 },
+    };
+  }
+  // A second way: line 3 goes there without a change, and arrives later.
+  if (choice) {
+    data.snapshot.routes.s = ['3', '', '#1d4ed8', '#ffffff'];
+    data.snapshot.trips.slow = ['s', 'daily', 'Depot', '3', secs + 2500, 2];
+    data.snapshot.departures[1].splice(1, 0, [secs + 600, 'slow', 1]);
   }
   if (cancelled) {
     data.updates.entity = [{ id: 'u1', trip_update: { trip: { trip_id: cancelled, start_date: startDate, schedule_relationship: 'CANCELED' } } }];
@@ -133,6 +145,10 @@ function stubNetwork(data, { busoneDown, liveOff, location, timetableDown, slowM
       return reply({}, 500);
     }
     if (url.endsWith('data/snapshot.json')) return reply(data.snapshot);
+    if (url.endsWith('data/paths.json')) {
+      window.pathsAsked = (window.pathsAsked ?? 0) + 1;
+      return data.paths ? reply(data.paths) : reply({}, 404);
+    }
     if (url.endsWith('data/config.json')) return reply({ live_overlay: !liveOff });
     if (url.startsWith('https://tiles.openfreemap.org/')) {
       const style = () => reply({ version: 8, sources: {}, layers: [] });
@@ -1289,6 +1305,41 @@ describe('stop page', () => {
     assert.deepEqual(errors, []);
   });
 
+  const boards = () => js(`[...document.querySelectorAll('.board')].map((board) => board.textContent).join()`);
+
+  it('draws the way on the map, with each line where it is boarded', async () => {
+    await directions({ journeys: true, location: AT_ALPHA });
+    await mapReady();
+    assert.equal(await js('window.pathsAsked'), undefined); // not before there is a way to draw
+    await choose('to', 'omega', 'Omega Depot');
+    await until(`document.querySelectorAll('.board').length === 2`, 'the lines on the map');
+    assert.equal(await boards(), '8,42');
+    assert.equal(await js('window.pathsAsked'), 1);
+    assert.equal(await js(`document.querySelector('.on-card-map')`), null); // one way: nothing to choose
+    await click('#mode-departures');
+    await until(`document.querySelector('.board') === null`, 'the way gone from the map');
+    await click('#mode-directions');
+    await until(`document.querySelectorAll('.board').length === 2`, 'the way back');
+    assert.deepEqual(errors, []);
+  });
+
+  it('draws the way the user picks, showing the map if it was hidden', async () => {
+    await directions({ journeys: true, choice: true, location: AT_ALPHA });
+    await mapReady();
+    await choose('to', 'omega', 'Omega Depot');
+    await until(`document.querySelectorAll('.board').length === 2`, 'the soonest way');
+    const pressed = () => js(`[...document.querySelectorAll('.on-card-map')].map((button) => button.getAttribute('aria-pressed')).join()`);
+    assert.equal(await pressed(), 'true,false');
+    await click('#map-toggle');
+    await until(`document.getElementById('show-map') !== null`, 'the map to be hidden');
+    await js(`document.querySelectorAll('.on-card-map')[1].click()`);
+    await until(`document.getElementById('show-map') === null`, 'the map back');
+    await until(`document.querySelectorAll('.board').length === 1`, 'the other way');
+    assert.equal(await boards(), '3');
+    assert.equal(await pressed(), 'false,true');
+    assert.deepEqual(errors, []);
+  });
+
   it('keeps the ways when live position stops under them', async () => {
     await directions({ journeys: true, location: AT_ALPHA });
     await mapReady();
@@ -1425,8 +1476,10 @@ describe('stop page', () => {
       };
       await fill('to', '');
       await audit();
+      await mapReady();
       await choose('to', 'omega', 'Omega Depot');
       await card();
+      await until(`document.querySelector('.board') !== null`, 'the way on the map');
       await audit();
       await send('Emulation.setEmulatedMedia', { features: [] });
     });

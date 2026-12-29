@@ -53,6 +53,8 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 043 | A stop up to 500 m away is walked to; one up to 1 km only when that arrives at least 10 minutes sooner. | 500 m alone: from Torre Faro at 22:00 it offered the next morning. 1 km alone: a quarter of an hour on foot to save a minute. |
 | 044 | Directions are a second view of the arrivals page, loaded when first opened. The start and destination are not put in the address. | A page of its own: the map, live data and position would load again. Shareable links: they would tell the host where the user is going. |
 | 045 | Well-known places are a short list in the app, one record each with a fixed id, with coordinates from OpenStreetMap. They move to the database with the backend (0.6.0). | An address search: it sends what is typed to another company. Stop names alone: none says "Duomo" or "Ospedale". |
+| 046 | The build reads `shapes.txt` and writes `data/paths.json`; the daily source check watches that its stops still lie on their lines. | Cutting in the browser: a bigger download, and a line that passes a stop twice is easier to get wrong. |
+| 046 | The lines' paths are a second data file, cut at the stops by the build and fetched only to draw a journey. | Accepted 2026-12-29 | The arrivals page stays as small as before, and the browser only joins pieces. |
 
 ## How each decision shapes the architecture
 

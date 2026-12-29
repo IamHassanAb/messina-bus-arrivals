@@ -36,9 +36,11 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 | `src/lib/track.js` | Follows the position while live position is on |
 | `src/lib/router.js` | Finds journeys from one point to another |
 | `src/lib/journey.js` | Lays live times over a journey |
+| `src/lib/path.js` | Where a journey runs on the map |
 | `src/data/landmarks.json` | The well-known places offered as destinations |
 | `src/map/stopMap.js` | The map |
 | `public/data/snapshot.json` | The timetable; built, not committed |
+| `public/data/paths.json` | The lines' paths; built with it |
 | `public/data/config.json` | Switches live data on or off |
 
 ## What you see

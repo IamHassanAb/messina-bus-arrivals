@@ -99,6 +99,7 @@ body.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidd
 .app main { flex: 1; min-height: 0; overflow-y: auto; width: 100%; padding-top: .75rem; }
 #map-area { position: relative; flex: none; height: 42dvh; }
 #map { position: absolute; inset: 0; }
+.board { min-width: 1.8rem; padding: .1rem .4rem; font: 600 12px var(--mono); text-align: center; border: 2px solid #fff; border-radius: 1rem; box-shadow: 0 1px 4px #0008; pointer-events: none; }
 .on-map { position: absolute; left: .5rem; top: .5rem; z-index: 1; display: flex; gap: .5rem; }
 .on-map button { font-size: 12px; box-shadow: 0 1px 4px #0006; }
 .placing .bus { pointer-events: none; } /* the user may be standing where a bus is */

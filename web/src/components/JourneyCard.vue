@@ -9,8 +9,10 @@ const props = defineProps({
   stops: { type: Object, required: true },
   routes: { type: Object, required: true },
   now: { type: Number, required: true }, // seconds, counted like the journey's times
+  mappable: Boolean, // there is a map, and more than one way to choose between
+  shown: Boolean, // this is the way drawn on it
 });
-defineEmits(['choose']);
+defineEmits(['choose', 'map']);
 
 const at = (secs) => clock(secs) + (secs >= 86400 ? ' tomorrow' : '');
 const stopTime = (time) => (isEstimate(time) ? '≈ ' : '') + at(time.secs);
@@ -30,6 +32,9 @@ const summary = computed(() => {
   <article class="journey">
     <h2>{{ at(journey.leave) }} → {{ at(journey.arrive) }}</h2>
     <p class="details">{{ summary }}</p>
+    <button v-if="mappable" type="button" class="on-card-map" :aria-pressed="shown" @click="$emit('map')">
+      {{ shown ? 'Shown on the map' : 'Show on the map' }}
+    </button>
     <p v-for="problem in journey.trouble" :key="problem" class="warning">{{ problem }}</p>
     <ol class="legs">
       <li v-for="(leg, i) in journey.legs" :key="i" :class="leg.type">
@@ -63,6 +68,8 @@ const summary = computed(() => {
 .journey { margin: .9rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
 .journey h2 { margin: 0; font: 600 16px var(--mono); font-variant-numeric: tabular-nums; }
 .journey .warning { margin: .5rem 0 0; }
+.journey .on-card-map { margin-top: .5rem; font-size: 12px; }
+.journey .on-card-map[aria-pressed='true'] { border-color: var(--sage); color: var(--sage); }
 .journey .legs { margin: .5rem 0 0; }
 .journey .legs li { display: block; padding: .45rem 0 .45rem .75rem; border: 0; border-left: 3px solid var(--sage); }
 .journey .legs li + li { margin-top: .35rem; }

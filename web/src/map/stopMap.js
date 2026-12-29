@@ -51,6 +51,14 @@ function disc(lat, lon, radius) {
   return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
 }
 
+const feature = (type, coordinates, properties = {}) => ({ type: 'Feature', properties, geometry: { type, coordinates } });
+const collection = (features) => ({ type: 'FeatureCollection', features });
+const NO_JOURNEY = { lines: [], calls: [], boards: [] };
+
+/** A journey's lines and stops as the map takes them. */
+const lineData = ({ lines }) => collection(lines.map(({ points: along, walk, rough }) => feature('LineString', along, { walk, rough })));
+const callData = ({ calls }) => collection(calls.map((at) => feature('Point', at)));
+
 /** The zoom at which a circle of that radius is about 240 px across, never closer than the stops. */
 const zoomFor = (lat, radius) => Math.min(STOPS_ZOOM, Math.log2((78271.5 * Math.cos((lat * Math.PI) / 180) * 120) / radius));
 
@@ -75,6 +83,7 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
   let selected = start ? [start] : [];
   let user = [];
   let ends = []; // where a journey starts and finishes
+  let journey = NO_JOURNEY; // the way drawn between them
   const area = { type: 'FeatureCollection', features: [] }; // how sure the user's position is
   /** Our stops and markers, on top of whichever background style is loaded. */
   function addStops() {
@@ -87,6 +96,8 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
     map.addSource('user', { type: 'geojson', data: points(user) });
     map.addSource('ends', { type: 'geojson', data: points(ends) });
     map.addSource('area', { type: 'geojson', data: area });
+    map.addSource('route', { type: 'geojson', data: lineData(journey) });
+    map.addSource('calls', { type: 'geojson', data: callData(journey) });
     const [dot, ring, chosen] = [token('--sage'), token('--bg'), token('--warm-solid')];
     // Underneath everything of ours.
     map.addLayer({ id: 'area', type: 'fill', source: 'area', paint: { 'fill-color': '#00a152', 'fill-opacity': 0.12 } });
@@ -101,6 +112,21 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
     }, { minzoom: STOPS_ZOOM }));
     map.addLayer(circle('selected', 'selected', {
       'circle-radius': 12, 'circle-color': chosen, 'circle-stroke-color': ring, 'circle-stroke-width': 3,
+    }));
+    // Buses as solid lines, walks dashed: they are straight, not directions along streets.
+    const ride = ['!', ['get', 'walk']];
+    const round = { 'line-join': 'round', 'line-cap': 'round' };
+    map.addLayer({ id: 'route-edge', type: 'line', source: 'route', filter: ride, layout: round, paint: { 'line-color': ring, 'line-width': 9 } });
+    map.addLayer({
+      id: 'route', type: 'line', source: 'route', filter: ride, layout: round,
+      paint: { 'line-color': chosen, 'line-width': 5, 'line-opacity': ['case', ['get', 'rough'], 0.5, 1] },
+    });
+    map.addLayer({
+      id: 'walk', type: 'line', source: 'route', filter: ['get', 'walk'],
+      paint: { 'line-color': dot, 'line-width': 4, 'line-dasharray': [1, 1.2] },
+    });
+    map.addLayer(circle('calls', 'calls', {
+      'circle-radius': 5, 'circle-color': ring, 'circle-stroke-color': chosen, 'circle-stroke-width': 3,
     }));
     map.addLayer(circle('ends', 'ends', {
       'circle-radius': 9, 'circle-stroke-width': 4,
@@ -212,6 +238,27 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
     pointArrows();
   }
 
+  // The line's number where it is boarded: page elements, so they show without tiles too.
+  let boards = [];
+  function boardMarker({ point, route, colour, textColour }) {
+    const node = document.createElement('span');
+    node.className = 'board';
+    node.textContent = route;
+    node.style.background = colour;
+    node.style.color = textColour;
+    const marker = new maplibregl.Marker({ element: node, anchor: 'bottom', offset: [0, -8] }).setLngLat(point);
+    node.setAttribute('role', 'img'); // after MapLibre has given it its own words
+    node.setAttribute('aria-label', `Board line ${route} here`);
+    return marker.addTo(map);
+  }
+
+  /** Clear of the buttons above and the credits below. */
+  function frame(coordinates) {
+    const bounds = new maplibregl.LngLatBounds();
+    for (const at of coordinates) bounds.extend(at);
+    map.fitBounds(bounds, { padding: { top: 80, bottom: 80, left: 40, right: 70 }, maxZoom: 16 });
+  }
+
   let theme = 0; // the latest change of theme wins
   let removed = false;
   return {
@@ -233,11 +280,16 @@ export async function createStopMap(container, places, { start, dark, onTap, onP
     showEnds(list, fit = true) {
       ends = list.map(({ lat, lon }, i) => ({ lat, lon, last: i === list.length - 1 }));
       map.getSource('ends')?.setData(points(ends));
-      if (!ends.length || !fit) return;
-      const bounds = new maplibregl.LngLatBounds();
-      for (const { lat, lon } of ends) bounds.extend([lon, lat]);
-      // Clear of the buttons above and the credits below.
-      map.fitBounds(bounds, { padding: { top: 80, bottom: 80, left: 40, right: 70 }, maxZoom: 16 });
+      if (ends.length && fit) frame(ends.map(({ lat, lon }) => [lon, lat]));
+    },
+    /** Draws a journey as lib/path.js gives it, or none; `fit` brings all of it into view. */
+    showJourney(next, fit) {
+      journey = next ?? NO_JOURNEY;
+      map.getSource('route')?.setData(lineData(journey));
+      map.getSource('calls')?.setData(callData(journey));
+      for (const marker of boards) marker.remove();
+      boards = journey.boards.map(boardMarker);
+      if (fit && journey.lines.length) frame(journey.lines.flatMap((line) => line.points));
     },
     setPlacing(on) {
       placing = on;

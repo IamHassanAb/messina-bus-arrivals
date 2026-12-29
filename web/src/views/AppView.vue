@@ -49,6 +49,7 @@ const picking = ref(null); // the end of a journey the next tap on the map gives
 const known = shallowRef(null); // the user's own position, as followed or picked: {lat, lon}
 let journeyAsked = false; // both ends are chosen, so live times are wanted
 let journeyEnds = []; // kept for a map that loads later, or a return to directions
+let journeyDrawn = null; // the same, for the way between them
 let framed = null; // stop whose next bus has been brought into view
 let position = null; // the last answer to "Near me", for a map that loads after it
 const following = ref(false); // the map stays on the live position
@@ -335,7 +336,10 @@ function onTap(hits) {
 function onMapReady() {
   mapReady.value = true;
   if (position) map.value.showUser(...position); // before the stop, whose view wins
-  if (mode.value === 'directions') return map.value.showEnds(journeyEnds);
+  if (mode.value === 'directions') {
+    map.value.showEnds(journeyEnds);
+    return map.value.showJourney(journeyDrawn, true);
+  }
   if (!stopId.value) return;
   map.value.select(placeOf(stopId.value)); // chosen while the map was loading
   tick();
@@ -348,7 +352,11 @@ async function toggleMap() {
   stopFollowing(); // its button goes with the map
   await nextTick();
   document.getElementById(mapHidden.value ? 'show-map' : 'map-toggle')?.focus(); // the button pressed has gone
-  if (!mapHidden.value) map.value?.resize();
+  if (!mapHidden.value) {
+    map.value?.resize();
+    // Framed again: while hidden the map had no size of its own to fit a journey into.
+    if (mode.value === 'directions') map.value?.showJourney(journeyDrawn, true);
+  }
   tick();
   update();
 }
@@ -365,8 +373,10 @@ function show(next) {
     search.value?.cancel();
     map.value?.select(null);
     map.value?.showEnds(journeyEnds);
+    map.value?.showJourney(journeyDrawn, true);
   } else {
     map.value?.showEnds([]);
+    map.value?.showJourney(null);
     if (stopId.value) map.value?.select(placeOf(stopId.value));
   }
   document.querySelector('main').scrollTop = 0;
@@ -390,6 +400,16 @@ async function onPick(which) {
 function onJourneyEnds(from, to, fit) {
   journeyEnds = [from, to];
   map.value?.showEnds(journeyEnds, fit);
+}
+
+function onDraw(journey, fit) {
+  journeyDrawn = journey;
+  if (mode.value === 'directions') map.value?.showJourney(journey, fit);
+}
+
+/** A way picked to be seen on a map that may be hidden. */
+function onShowOnMap() {
+  if (mapHidden.value) toggleMap();
 }
 
 function onAsking(asking) {
@@ -453,6 +473,7 @@ onMounted(start);
           v-if="opened" v-show="mode === 'directions'" ref="directions" :snapshot="timetable.snapshot" :describe="timetable.describe"
           :now="now" :known="known" :notice="liveNote" :can-place="mapReady" :active="mode === 'directions'"
           @typing="onTyping" @pick="onPick" @show="onJourneyEnds" @choose="openStop" @asking="onAsking"
+          @draw="onDraw" @map="onShowOnMap"
         />
         <div v-show="mode === 'departures'">
           <StopSearch ref="search" :stops="timetable.snapshot.stops" :describe="timetable.describe" :can-place="mapReady" @choose="choose" @locating="onLocating" @located="onLocated" @typing="onTyping" />

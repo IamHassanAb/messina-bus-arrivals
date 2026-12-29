@@ -50,7 +50,7 @@ From the user's position, or a chosen start, to a destination picked from stops,
 - Each trip's last stop goes into the data (built).
 - A route finder (RAPTOR) (built).
 - Picking a destination, and up to three results (built, decisions 044 and 045).
-- The journey drawn on the map (to do; so far only the start and destination are marked).
+- The journey drawn on the map (built, decision 046).
 
 A date without a timetable says so, never "no route". Times without live data are labelled as scheduled. Address search is left out, since it would send what is typed to another company. If ATM has published no new timetable when 0.3.0 is out, install and favourites is released first, as 0.4.0, and journeys become 0.5.0.
 

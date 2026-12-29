@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 
+from build_paths import build_paths  # noqa: E402
 from build_snapshot import build_snapshot, check_not_expired, download  # noqa: E402
 from parity import compare  # noqa: E402
 
@@ -127,10 +128,23 @@ def assumption_problems(zip_bytes: bytes) -> list[str]:
         (alighting, "forbid alighting after the first stop")) if count]
 
 
+def path_problems(zip_bytes: bytes, trips: int) -> list[str]:
+    """The lines' paths, which draw journeys on the map (docs/DATA-CONTRACT.md)."""
+    paths = build_paths(zip_bytes)
+    calls = sum(len(path["seq"]) for path in paths["paths"])
+    found = []
+    if len(paths["trips"]) < 0.9 * trips:
+        found.append(f"line paths: only {len(paths['trips'])} of {trips} trips have one")
+    # About 1 in 400 on 28 Dec 2026. Many more would mean the feed's distances no longer mean kilometres.
+    if paths["far"] > 0.02 * calls:
+        found.append(f"line paths: {paths['far']} of {calls} stops are far from their line")
+    return found
+
+
 def timetable_problems() -> tuple[list[str], dict]:
     zip_bytes = download("gtfs.zip")
     snapshot = build_snapshot(zip_bytes, json.loads(download("status.json")))
-    found = assumption_problems(zip_bytes)
+    found = assumption_problems(zip_bytes) + path_problems(zip_bytes, len(snapshot["trips"]))
     today = datetime.now(timezone.utc).date()
     try:
         check_not_expired(snapshot, today.isoformat())
