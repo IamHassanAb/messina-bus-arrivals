@@ -1,6 +1,6 @@
 # Data sources
 
-Status: draft v0.2 · 2026-12-26 · Evidence snapshots are in [background/](background/).
+Status: draft v0.3 · 2026-12-29 · Evidence snapshots are in [background/](background/).
 
 | Source | Used for | In the product? |
 |---|---|---|
@@ -12,12 +12,12 @@ Status: draft v0.2 · 2026-12-26 · Evidence snapshots are in [background/](back
 
 ## Timetable
 - Published by Azienda Trasporti Messina S.p.A.; BusOne re-checks it about every 6 hours.
-- Current version: 1 Aug to 31 Dec 2026, 72 routes, 2,357 trips, 96,481 stop times.
+- Current version (counted 29 Dec 2026): 28 Dec 2026 to 31 Dec 2027, 70 routes, 2,293 trips, 96,488 stop times, 1,487 stops. BusOne's `status.json` marks it as not provisional.
 - Download: `https://proxy.busone.app/messina/gtfs.zip`; calendar status: `https://proxy.busone.app/messina/status.json`.
 - Its `shapes.txt` gives the path of each line, drawn for journeys. BusOne says some of those paths come from OpenStreetMap (ODbL), which the map credits.
-- On 27 Dec 2026 BusOne published a `provisional` extension that adds only 2 Jan 2027 for line 34. Its download of 28 Dec adds 1–3 Jan, about 400 trips a day on some 20 lines. ATM's own file: `https://www.atmmessinaspa.it/GTFS/GTFS_ATM_SPA.zip`.
-- BusOne's file has 1,490 stops. ATM's own file has 1,527; the 37 extra are used by no trip.
-- Stop times, calendars and agency files are byte-identical to ATM's own file.
+- On a holiday, `calendar_dates.txt` adds the holiday service (`festivo`) and takes off the weekday one (`feriale`). **1 January 2027 lacks the removal**, so both run: 2,257 trips, against 443 on Sunday 3 January. Easter Monday (29 March) and 4 October, a national holiday again since 2026, have no entry at all.
+- Before this one: the 2026 timetable (1 Aug to 31 Dec, 72 routes, 2,357 trips), to which BusOne added `provisional` dates for 1–3 Jan 2027. The app warns when the timetable is provisional.
+- ATM's own file: `https://www.atmmessinaspa.it/GTFS/GTFS_ATM_SPA.zip`. Compared for the 2026 timetable only: BusOne's had 1,490 stops and ATM's 1,527 (the 37 extra used by no trip), and stop times, calendars and agency files were byte-identical.
 
 ## Live feed
 - Trip updates carry per-stop `arrival`/`departure` with `delay`, absolute `time` and `uncertainty` (600 s or 30 s).
@@ -32,6 +32,8 @@ Status: draft v0.2 · 2026-12-26 · Evidence snapshots are in [background/](back
 - Clients should send `X-BusOne-Client` and `X-BusOne-Use` (`personal`, `nonprofit` or `commercial`); BusOne warns they will become required. It answered 403 to Python's default `User-Agent`, so the build sends the project name there too.
 
 ## Evidence
+Measured on the 2026 timetable, as were the live feed figures above.
+
 | Check | Result |
 |---|---|
 | Scheduled times vs Smart Pole | 219 of 219 exact matches (22 Dec); minute-level agreement in two later runs (23 Dec) |
