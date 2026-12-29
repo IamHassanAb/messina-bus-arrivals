@@ -55,7 +55,7 @@ The way each bus runs, for drawing journeys (`scripts/build_paths.py`).
 
 - `source_sha256`: that of the download it was made from. If it differs from the snapshot's, the app ignores the file.
 - `paths`: one for each line shape and list of stops. `line` holds latitude and longitude in hundred-thousandths of a degree, the first pair as it is and each later one as the step from the one before. `seq` are the `stop_sequence` values, and `at` the point of `line` at each.
-- `trips`: each trip's place in `paths`. A trip without a usable shape is left out, and the app joins its two stops with a faint straight line.
+- `trips`: each trip's place in `paths`. A trip without a usable shape is left out, and the app joins its two stops with a faint straight line. The app also joins each stretch of a path to the two stops, as a few stand well off their line.
 - `far`: how many stops lie more than 150 m from their line.
 
 The build cuts each shape at its stops, looking for a stop near the distance the feed states for it (`shape_dist_traveled`, in kilometres), so that a line passing a stop twice is cut at the right pass. It then drops points that move the line by 5 m or less. On 28 Dec 2026: 300 paths, 384 KB, or 65 KB compressed.

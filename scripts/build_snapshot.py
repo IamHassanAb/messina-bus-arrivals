@@ -217,7 +217,7 @@ def main() -> int:
     # The lines' paths only draw journeys on the map: trouble with them must not hold back the times.
     try:
         paths = build_paths(zip_bytes)
-    except (KeyError, ValueError, IndexError) as error:
+    except Exception as error:  # noqa: BLE001  (a damaged member can fail in many ways)
         print(f"no line paths: {type(error).__name__}: {error}", file=sys.stderr)
         paths = {"format": 1, "source_sha256": snapshot["meta"]["source_sha256"], "paths": [], "trips": {}}
     write(args.out.with_name("paths.json"), paths)

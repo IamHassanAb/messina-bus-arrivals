@@ -108,6 +108,22 @@ class PathTests(unittest.TestCase):
         self.assertAlmostEqual(out[at_out[1]][0], 38.0)
         self.assertAlmostEqual(back[at_back[1]][0], 38.001)
 
+    def test_the_stated_distance_is_read_from_the_feed(self):
+        def second_stop_latitude(kilometres):
+            files = {
+                "stops.txt": "stop_id,stop_lat,stop_lon\n1,38.0,15.0\n2,38.0004,15.005\n",
+                "trips.txt": "route_id,service_id,trip_id,shape_id\nr1,weekday,day,s\n",
+                "shapes.txt": "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n"
+                              + "".join(f"s,{lat},{lon},{n}\n" for n, (lat, lon) in enumerate(self.LINE)),
+                "stop_times.txt": "trip_id,stop_id,stop_sequence,shape_dist_traveled\n"
+                                  f"day,1,1,0\nday,2,2,{kilometres}\n",
+            }
+            line = build_paths(fixture.zip_bytes(files))["paths"][0]["line"]
+            return sum(line[::2]) / 100_000  # the steps add up to where it ends
+
+        self.assertAlmostEqual(second_stop_latitude(0.44), 38.0)
+        self.assertAlmostEqual(second_stop_latitude(1.45), 38.001)
+
     def test_trips_on_one_line_share_a_path(self):
         files = {
             "trips.txt": "route_id,service_id,trip_id,trip_headsign,shape_id\n"
@@ -135,17 +151,18 @@ class PathTests(unittest.TestCase):
         self.assertEqual((built["paths"], built["trips"]), ([], {}))
 
     def test_bad_lines_do_not_hold_back_the_timetable(self):
-        broken = {"shapes.txt": "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\ns,north,15.55,1\n"}
-        with tempfile.TemporaryDirectory() as folder:
-            source, out = Path(folder, "gtfs.zip"), Path(folder, "snapshot.json")
-            source.write_bytes(fixture.zip_bytes(broken))
-            subprocess.run([sys.executable, str(SCRIPTS / "build_snapshot.py"), "--zip", str(source),
-                            "--out", str(out), "--allow-expired"], check=True, capture_output=True)
-            snapshot = json.loads(out.read_text("utf-8"))
-            paths = json.loads(Path(folder, "paths.json").read_text("utf-8"))
-        self.assertTrue(snapshot["departures"])
-        self.assertEqual(paths["paths"], [])
-        self.assertEqual(paths["source_sha256"], snapshot["meta"]["source_sha256"])
+        header = "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n"
+        for row in ("s,north,15.55,1\n", "s,38.19\n"):  # not a number, and a row cut short
+            with self.subTest(row=row), tempfile.TemporaryDirectory() as folder:
+                source, out = Path(folder, "gtfs.zip"), Path(folder, "snapshot.json")
+                source.write_bytes(fixture.zip_bytes({"shapes.txt": header + row}))
+                subprocess.run([sys.executable, str(SCRIPTS / "build_snapshot.py"), "--zip", str(source),
+                                "--out", str(out), "--allow-expired"], check=True, capture_output=True)
+                snapshot = json.loads(out.read_text("utf-8"))
+                paths = json.loads(Path(folder, "paths.json").read_text("utf-8"))
+                self.assertTrue(snapshot["departures"])
+                self.assertEqual(paths["paths"], [])
+                self.assertEqual(paths["source_sha256"], snapshot["meta"]["source_sha256"])
 
 
 class SourceAssumptionTests(unittest.TestCase):
