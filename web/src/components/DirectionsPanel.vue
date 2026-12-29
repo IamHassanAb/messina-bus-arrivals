@@ -182,6 +182,8 @@ async function plan() {
   const time = romeNow(props.now);
   const options = { cancelled: new Set(cancelled.value.split(',')) };
   answer.value = { ...planJourneys(network, [a.lat, a.lon], [b.lat, b.lon], time, options), date: time.date };
+  // With no bus to draw, one that turns up later must not pull the map to itself.
+  if (!answer.value.journeys.length) fitNext = false;
   emit('asking', true);
   // A new question fits the map to its ends; a move only redraws them.
   if (changed || spots.value !== drawnAt) emit('show', a, b, changed);

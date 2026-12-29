@@ -1410,7 +1410,8 @@ describe('stop page', () => {
     await click('#mode-directions');
     await sleep(500);
     assert.equal(await boards(), '');
-    assert.deepEqual(errors, []);
+    // The built page only logs an error thrown while it redraws.
+    assert.deepEqual([...errors, ...trouble.filter((line) => line.includes('TypeError'))], []);
   });
 
   it('keeps the ways when live position stops under them', async () => {
