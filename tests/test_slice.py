@@ -187,9 +187,10 @@ class HolidayTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             source, out = Path(folder, "gtfs.zip"), Path(folder, "snapshot.json")
             source.write_bytes(fixture.zip_bytes({"calendar_dates.txt": dates}))
-            subprocess.run([sys.executable, str(SCRIPTS / "build_snapshot.py"), "--zip", str(source),
-                            "--out", str(out), "--allow-expired"], check=True, capture_output=True)
+            run = subprocess.run([sys.executable, str(SCRIPTS / "build_snapshot.py"), "--zip", str(source),
+                                  "--out", str(out), "--allow-expired"], check=True, capture_output=True, text=True)
             snapshot = json.loads(out.read_text("utf-8"))
+        self.assertIn("corrected=['2027-01-01']", run.stdout)  # the deploy log shows that it applied
         self.assertEqual(snapshot["meta"]["corrected"], ["2027-01-01"])
         self.assertEqual(snapshot["calendar_dates"]["2027-01-01"], {"festivo": 1, "feriale": 2})
 

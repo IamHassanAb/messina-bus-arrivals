@@ -243,7 +243,7 @@ def main() -> int:
     print(f"wrote {len(paths['paths'])} line paths for {len(paths['trips'])} trips")
     meta = snapshot["meta"]
     print(f"wrote {args.out}: {len(snapshot['stops'])} stops, {len(snapshot['trips'])} trips, "
-          f"valid {meta['valid_from']} to {meta['valid_to']}, provisional={meta['provisional']}")
+          f"valid {meta['valid_from']} to {meta['valid_to']}, provisional={meta['provisional']}, corrected={meta['corrected']}")
     return 0
 
 
