@@ -54,6 +54,7 @@ Status: draft v0.4 · 2026-12-27 · One record per decision, with its effect on 
 | 044 | Directions are a second view of the arrivals page, loaded when first opened. The start and destination are not put in the address. | A page of its own: the map, live data and position would load again. Shareable links: they would tell the host where the user is going. |
 | 045 | Well-known places are a short list in the app, one record each with a fixed id, with coordinates from OpenStreetMap. They move to the database with the backend (0.6.0). | An address search: it sends what is typed to another company. Stop names alone: none says "Duomo" or "Ospedale". |
 | 046 | The lines' paths are a second data file, cut at the stops by the build and fetched only to draw a journey. | Accepted 2026-12-29 | The arrivals page stays as small as before, and the browser only joins pieces. The daily source check watches that its stops still lie on their lines. Cutting in the browser would mean a bigger download, and a line that passes a stop twice is easier to get wrong there. |
+| 047 | On 1 January 2027 the build takes the weekday service off, and the app says so. A dated list of one; it does nothing once ATM's calendar says so itself. | Accepted 2026-12-29 | ATM removes it on its other listed holidays but forgot this one, which would list some 1,750 buses that very likely will not run. Publishing the feed as it is would mislead; guessing every holiday would override ATM where it may mean what it says. |
 
 ## How each decision shapes the architecture
 

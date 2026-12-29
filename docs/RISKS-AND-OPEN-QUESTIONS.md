@@ -36,7 +36,7 @@ The validation scripts and recordings include scraped Smart Pole data, whose ter
 | BusOne revokes access or changes terms | No live data | `scheduled_only` mode; credit and contact BusOne |
 | No open licence for ATM's data | Public launch blocked | Contact ATM before launch; credit ATM |
 | Timetable expires 31 Dec 2027 | Wrong or no arrivals | Daily build; `timetable_expired` state |
-| ATM's 2027 calendar gets some holidays wrong ([DATA-SOURCES](DATA-SOURCES.md)) | Buses listed that will not run | None yet: the app gives no warning |
+| ATM's 2027 calendar gets some holidays wrong ([DATA-SOURCES](DATA-SOURCES.md)) | Buses listed that will not run | The build corrects 1 January and the app says so (decision 047); Easter Monday and 4 October are open |
 | BusOne may extend a missing period by reusing weekdays | A stale timetable looks valid | Read `provisional` in its `status.json`; warn when true |
 | Live coverage is partial | Users see "scheduled" for buses that are live | Clear labelling; never imply completeness |
 | OpenFreeMap is down or changes | No background map, or no map | Arrivals and search work without the map |

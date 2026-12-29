@@ -22,6 +22,10 @@ from pathlib import Path
 
 from build_paths import build_paths
 
+# Holidays ATM's calendar adds the holiday service on without taking the weekday one off, so that
+# both would show (docs/DECISIONS.md, 047). One per date, checked by hand: nothing is guessed.
+FORGOTTEN_HOLIDAYS = ("2027-01-01",)
+
 BASE_URL = "https://proxy.busone.app/messina/"
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "snapshot.json"
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -172,6 +176,20 @@ def build_snapshot(zip_bytes: bytes, status: dict | None = None,
     }
 
 
+def correct_holidays(snapshot: dict) -> None:
+    """
+    Takes the weekday service off a forgotten holiday, and names the dates so the app can say so.
+    Does nothing once the feed adds or removes that service itself.
+    """
+    corrected = []
+    for day in FORGOTTEN_HOLIDAYS:
+        services = snapshot["calendar_dates"].get(day, {})
+        if services.get("festivo") == 1 and "feriale" not in services:
+            services["feriale"] = 2
+            corrected.append(day)
+    snapshot["meta"]["corrected"] = corrected
+
+
 def timetable_end(snapshot: dict) -> str:
     """The last day of the weekly calendars. Dates added one by one do not extend it."""
     return max(end for _, _, end in snapshot["calendar"].values())
@@ -206,6 +224,7 @@ def main() -> int:
             zip_bytes = download("gtfs.zip")
             status = json.loads(download("status.json"))
         snapshot = build_snapshot(zip_bytes, status)
+        correct_holidays(snapshot)
         if not args.allow_expired:
             check_not_expired(snapshot, datetime.now(timezone.utc).date().isoformat())
     except (GateError, OSError, KeyError, ValueError, zipfile.BadZipFile) as error:

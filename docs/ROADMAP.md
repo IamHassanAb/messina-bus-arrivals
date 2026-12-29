@@ -15,7 +15,7 @@ Status: 2026-12-29 · One section per version ([VERSIONING](VERSIONING.md)). Ord
 
 ## Watch first: holidays in the 2027 timetable
 Since the night of 28 December 2026 BusOne has served ATM's 2027 timetable, so the departures no longer stop at the new year. Its calendar is not right for every holiday ([DATA-SOURCES](DATA-SOURCES.md)):
-- **1 January:** weekday and holiday trips both run, 2,257 in all, against 443 on Sunday 3 January. The app is likely to show many buses that will not come, and it gives no warning.
+- **1 January:** ATM's calendar runs weekday and holiday trips together. The build leaves the weekday ones out, and the app says so that day (built, decision 047).
 - **29 March (Easter Monday) and 4 October:** national holidays that the timetable treats as ordinary Mondays.
 
 ## 0.1.0

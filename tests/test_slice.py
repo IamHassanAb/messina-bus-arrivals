@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fixture  # noqa: E402
 import parity  # noqa: E402  (also puts scripts/ on the path)
-from build_snapshot import GateError, build_snapshot, check_not_expired, stop_name  # noqa: E402
+from build_snapshot import GateError, build_snapshot, check_not_expired, correct_holidays, stop_name  # noqa: E402
 from build_paths import build_paths, cut  # noqa: E402
 from check_sources import assumption_problems, path_problems  # noqa: E402
 
@@ -163,6 +163,35 @@ class PathTests(unittest.TestCase):
                 self.assertTrue(snapshot["departures"])
                 self.assertEqual(paths["paths"], [])
                 self.assertEqual(paths["source_sha256"], snapshot["meta"]["source_sha256"])
+
+
+class HolidayTests(unittest.TestCase):
+    """ATM's 2027 calendar adds the holiday service on 1 January and keeps the weekday one."""
+
+    def corrected(self, entries: dict) -> tuple:
+        snapshot = {"meta": {}, "calendar_dates": {"2027-01-01": dict(entries)}}
+        correct_holidays(snapshot)
+        return snapshot["calendar_dates"]["2027-01-01"], snapshot["meta"]["corrected"]
+
+    def test_the_weekday_service_comes_off_a_forgotten_holiday(self):
+        self.assertEqual(self.corrected({"festivo": 1, "tutti": 1}),
+                         ({"festivo": 1, "tutti": 1, "feriale": 2}, ["2027-01-01"]))
+
+    def test_a_calendar_that_says_its_own_piece_is_left_alone(self):
+        for entries in ({"festivo": 1, "feriale": 2}, {"festivo": 1, "feriale": 1}, {"tutti": 1}):
+            with self.subTest(entries=entries):
+                self.assertEqual(self.corrected(entries), (entries, []))
+
+    def test_the_build_publishes_the_correction(self):
+        dates = "service_id,date,exception_type\nfestivo,20270101,1\n"
+        with tempfile.TemporaryDirectory() as folder:
+            source, out = Path(folder, "gtfs.zip"), Path(folder, "snapshot.json")
+            source.write_bytes(fixture.zip_bytes({"calendar_dates.txt": dates}))
+            subprocess.run([sys.executable, str(SCRIPTS / "build_snapshot.py"), "--zip", str(source),
+                            "--out", str(out), "--allow-expired"], check=True, capture_output=True)
+            snapshot = json.loads(out.read_text("utf-8"))
+        self.assertEqual(snapshot["meta"]["corrected"], ["2027-01-01"])
+        self.assertEqual(snapshot["calendar_dates"]["2027-01-01"], {"festivo": 1, "feriale": 2})
 
 
 class SourceAssumptionTests(unittest.TestCase):

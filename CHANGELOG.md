@@ -14,6 +14,7 @@ Versions follow [docs/VERSIONING.md](docs/VERSIONING.md).
 - Searching by line now also finds the stop where the line ends, and says in the list that it ends there.
 - Live position: a button on the map shows you moving, keeps the map on you until you move it, and stops while the page is out of sight. It is off until you switch it on.
 - Directions: pick where to go from well-known places, stops or a tap on the map, and see up to three ways there, with the walks, the lines, where to change and live times ([rules](docs/JOURNEY-RULES.md)).
+- On 1 January 2027 the weekday buses are no longer listed beside the holiday ones, as ATM's calendar had them, and the page says so.
 - The way is drawn on the map: each bus along its own path, walks dashed, with the line number where you board. "Show on the map" picks which of the ways is drawn.
 
 ## 0.2.0 (2026-12-28)

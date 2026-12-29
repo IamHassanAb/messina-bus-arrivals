@@ -17,6 +17,9 @@ export function warnings(snapshot, date) {
     const added = date <= snapshot.meta.valid_to ? ' Only trips added since then are shown.' : '';
     found.push(`ATM's published timetable ended on ${ended}.${added}`);
   }
+  if (snapshot.meta.corrected?.includes(date)) {
+    found.push('Today is a holiday, but ATM\'s calendar also lists the weekday buses. They are left out here.');
+  }
   if (snapshot.meta.provisional) found.push('This timetable is provisional: dates were added by BusOne, not published by ATM.');
   return found;
 }

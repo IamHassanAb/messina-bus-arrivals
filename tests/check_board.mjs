@@ -28,6 +28,12 @@ assert.deepEqual(warnings({ ...snapshot, meta: { valid_to: '2027-01-02', provisi
   ["ATM's published timetable ended on 2026-12-31.",
     'This timetable is provisional: dates were added by BusOne, not published by ATM.']);
 
+// A holiday the build had to correct says so, on that day only.
+const corrected = { ...snapshot, calendar: { daily: ['1111111', '2026-12-28', '2027-12-31'] }, meta: { corrected: ['2027-01-01'] } };
+assert.deepEqual(warnings(corrected, '2027-01-01'),
+  ["Today is a holiday, but ATM's calendar also lists the weekday buses. They are left out here."]);
+assert.deepEqual(warnings(corrected, '2027-01-02'), []);
+
 // A minute after its time, a bus with no live data is gone; tomorrow's run is still within 24 hours.
 const now = { date: '2026-12-01', secs: 36060 };
 assert.deepEqual(arrivalsAt(snapshot, null, '1', now, 0).map((d) => [d.serviceDate, d.live]), [['2026-12-02', false]]);

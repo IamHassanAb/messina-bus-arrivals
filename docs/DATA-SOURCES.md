@@ -15,7 +15,7 @@ Status: draft v0.3 · 2026-12-29 · Evidence snapshots are in [background/](back
 - Current version (counted 29 Dec 2026): 28 Dec 2026 to 31 Dec 2027, 70 routes, 2,293 trips, 96,488 stop times, 1,487 stops. BusOne's `status.json` marks it as not provisional.
 - Download: `https://proxy.busone.app/messina/gtfs.zip`; calendar status: `https://proxy.busone.app/messina/status.json`.
 - Its `shapes.txt` gives the path of each line, drawn for journeys. BusOne says some of those paths come from OpenStreetMap (ODbL), which the map credits.
-- On a holiday, `calendar_dates.txt` adds the holiday service (`festivo`) and takes off the weekday one (`feriale`). **1 January 2027 lacks the removal**, so both run: 2,257 trips, against 443 on Sunday 3 January. Easter Monday (29 March) and 4 October, a national holiday again since 2026, have no entry at all.
+- On a holiday, `calendar_dates.txt` adds the holiday service (`festivo`) and takes off the weekday one (`feriale`). **1 January 2027 lacks the removal**, so both would run: 2,257 trips, against 443 on Sunday 3 January. The build takes the weekday service off that day (decision 047). Easter Monday (29 March) and 4 October, a national holiday again since 2026, have no entry at all.
 - Before this one: the 2026 timetable (1 Aug to 31 Dec, 72 routes, 2,357 trips), to which BusOne added `provisional` dates for 1–3 Jan 2027. The app warns when the timetable is provisional.
 - ATM's own file: `https://www.atmmessinaspa.it/GTFS/GTFS_ATM_SPA.zip`. Compared on 29 Dec 2026: its stops, stop times, calendars and agency files are byte-identical to BusOne's, so the 1 January gap is ATM's. Its routes, trips and shapes files differ.
 
