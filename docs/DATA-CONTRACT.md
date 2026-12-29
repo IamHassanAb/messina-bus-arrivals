@@ -20,7 +20,8 @@ Status: draft v0.1 · 2026-12-27 · What the build job publishes and how the bro
     "source_sha256": "…",
     "valid_from": "2026-08-01",
     "valid_to": "2027-01-02",
-    "provisional": true
+    "provisional": true,
+    "corrected": ["2027-01-01"]
   },
   "stops": { "103": ["Via Cesare Battisti - Università", 38.19, 15.55] },
   "routes": { "1N": ["1N", "long name", "#000000", "#ffffff"] },
@@ -37,6 +38,7 @@ Status: draft v0.1 · 2026-12-27 · What the build job publishes and how the bro
 - `departures`: per stop, `[seconds from service-day midnight, trip, stop_sequence]`, sorted. A trip's last stop is left out, as nobody boards there; `trips` names it.
 - `calendar`: weekday flags Monday to Sunday, start, end.
 - `calendar_dates`: 1 adds the service on that date, 2 removes it.
+- `meta.corrected`: dates on which the build took the weekday service off because ATM's calendar forgot to (decision 047). The app says so on those days.
 
 The host, Cloudflare Pages, is expected to compress the file in transit. The first build (27 Dec 2026) was 1.96 MB, or 0.56 MB compressed.
 
