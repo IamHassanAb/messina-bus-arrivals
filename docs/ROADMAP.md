@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: 2026-12-28 · One section per version ([VERSIONING](VERSIONING.md)). Order matters more than dates, and none are promised. Built in this repository with Claude Code, without app builders.
+Status: 2026-12-29 · One section per version ([VERSIONING](VERSIONING.md)). Order matters more than dates, and none are promised. Built in this repository with Claude Code, without app builders.
 
 | Version | Theme | Needs a server |
 |---|---|---|
@@ -13,8 +13,10 @@ Status: 2026-12-28 · One section per version ([VERSIONING](VERSIONING.md)). Ord
 | 0.7.0 | How late buses usually run | Yes, always on |
 | 1.0.0 | Public launch | |
 
-## Watch first: the timetable ends
-The calendars end on 31 Dec 2026. BusOne's download of 28 Dec adds provisional service for 1–3 Jan only, on about 20 lines. Until ATM publishes a new timetable, most stops will show no departures from 1 Jan, whatever the version.
+## Watch first: holidays in the 2027 timetable
+Since the night of 28 December 2026 BusOne has served ATM's 2027 timetable, so the departures no longer stop at the new year. Its calendar is not right for every holiday ([DATA-SOURCES](DATA-SOURCES.md)):
+- **1 January:** weekday and holiday trips both run, 2,257 in all, against 443 on Sunday 3 January. The app is likely to show many buses that will not come, and it gives no warning.
+- **29 March (Easter Monday) and 4 October:** national holidays that the timetable treats as ordinary Mondays.
 
 ## 0.1.0
 - Build script, snapshot and tests; the Python reference in `reference/`.
@@ -35,13 +37,13 @@ Released 2026-12-28; the checks on real phones below are still to do. The step-b
 Done when: every page is online and the bus app does all that 0.1 did.
 
 ## 0.3.0: finding your stop, and yourself
-Asked for on 28 December 2026, after trying 0.2.0 on a phone. One pull request each:
+Asked for on 28 December 2026, after trying 0.2.0 on a phone. All of it is built and online, but not yet released as a version. One pull request each:
 - Hear from BusOne's WebSocket when new bus positions are published (built, decision 034).
-- Repair the stop names the feed garbles ("Mestat. SSina" for "Messina").
-- Stop search as a list on the page, by name, number or line, instead of the browser's dropdown.
-- A better "Near me". Measured with the location test page ([#24](https://github.com/IamHassanAb/messina-bus-arrivals/pull/24)): a phone's first answer was hours old and accurate only to 2 km, although the app asks for nothing older than 30 seconds; a fresh one a second later was good to 80 m, and to 5 m within half a minute. A laptop's first answer was 200 km wide. So: watch for a few seconds, keep the best recent reading, say how sure it is, and never list stops "near you" from a poor one.
-- Set "I am here" by tapping the map, for when the device is wrong.
-- Live position on the map, off until asked for, stopped when the page is hidden. The Privacy page changes with it.
+- Repair the stop names the feed garbles ("Mestat. SSina" for "Messina") (built).
+- Stop search as a list on the page, by name, number or line, instead of the browser's dropdown (built).
+- A better "Near me" (built). Measured with the location test page ([#24](https://github.com/IamHassanAb/messina-bus-arrivals/pull/24)): a phone's first answer was hours old and accurate only to 2 km, although the app asks for nothing older than 30 seconds; a fresh one a second later was good to 80 m, and to 5 m within half a minute. A laptop's first answer was 200 km wide. So: watch for a few seconds, keep the best recent reading, say how sure it is, and never list stops "near you" from a poor one.
+- Set "I am here" by tapping the map, for when the device is wrong (built).
+- Live position on the map, off until asked for, stopped when the page is hidden. The Privacy page changes with it (built).
 
 Done when: all of the above is online, every stop can be found by typing, and "Near me" either lands where the user is or says that it can't.
 
@@ -52,7 +54,7 @@ From the user's position, or a chosen start, to a destination picked from stops,
 - Picking a destination, and up to three results (built, decisions 044 and 045).
 - The journey drawn on the map (built, decision 046).
 
-A date without a timetable says so, never "no route". Times without live data are labelled as scheduled. Address search is left out, since it would send what is typed to another company. If ATM has published no new timetable when 0.3.0 is out, install and favourites is released first, as 0.4.0, and journeys become 0.5.0.
+A date without a timetable says so, never "no route". Times without live data are labelled as scheduled. Address search is left out, since it would send what is typed to another company.
 
 Done when: all of the above is online, and the page names the stops and lines between two points, or says truthfully why it can't.
 
