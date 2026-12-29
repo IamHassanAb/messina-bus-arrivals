@@ -9,6 +9,7 @@ import { romeNow } from '../lib/engine.js';
 import * as feed from '../lib/feed.js';
 import { duration, rounded, stopDetails } from '../lib/format.js';
 import { noJourney, withLive } from '../lib/journey.js';
+import { journeyKey, journeyPath, pathsFor } from '../lib/path.js';
 import { cancelledTrips } from '../lib/live.js';
 import { findPosition, USABLE_METRES } from '../lib/locate.js';
 import { buildNetwork, planJourneys } from '../lib/router.js';
@@ -25,7 +26,7 @@ const props = defineProps({
   canPlace: Boolean, // there is a map to pick on
   active: Boolean, // this view is the one on screen
 });
-const emit = defineEmits(['typing', 'pick', 'show', 'choose', 'asking']);
+const emit = defineEmits(['typing', 'pick', 'show', 'choose', 'asking', 'draw', 'map']);
 
 const MINE = { mine: true, label: 'My position' };
 const from = shallowRef(MINE);
@@ -169,7 +170,11 @@ async function plan() {
   }
   const ends = [from.value, to.value];
   const changed = ends[0] !== drawn[0] || ends[1] !== drawn[1];
-  if (changed) answer.value = null; // the old cards answer another question
+  if (changed) {
+    answer.value = null; // the old cards answer another question
+    picked.value = ''; // so the first way is drawn,
+    fitNext = true; // and all of it brought into view
+  }
   await new Promise((resolve) => { setTimeout(resolve, 30); }); // let the page say it is looking
   if (mine !== asked) return;
   network ??= buildNetwork(props.snapshot);
@@ -193,6 +198,41 @@ const journeys = computed(() => {
   const now = { date: answer.value.date, secs: clockNow.value.secs };
   return answer.value.journeys.map((journey) => withLive(journey, index, now, epoch));
 });
+// The way drawn on the map: the one the user picked, for as long as it is offered, or the first.
+const picked = ref('');
+const onMap = computed(() => journeys.value.find((journey) => journeyKey(journey) === picked.value) ?? journeys.value[0]);
+let pathsFile = null; // the lines' paths, asked for when there is first something to draw
+let fitNext = false;
+let drawing = 0; // the latest drawing: an older one still waiting for the paths is dropped
+
+function loadPaths() {
+  pathsFile ??= fetch(`${import.meta.env.BASE_URL}data/paths.json`, { cache: 'no-cache' })
+    .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+    .then((file) => pathsFor(file, props.snapshot)) // better straight lines than wrong ones
+    .catch(() => { pathsFile = null; return null; }); // straight lines now, another try next time
+  return pathsFile;
+}
+
+async function draw() {
+  drawing += 1;
+  const mine = drawing;
+  if (!onMap.value) return emit('draw', null);
+  const paths = await loadPaths();
+  if (mine !== drawing || !onMap.value) return;
+  emit('draw', journeyPath(onMap.value, point(from.value), point(to.value), props.snapshot, paths), fitNext);
+  fitNext = false;
+}
+// Drawn again only when the way or an end of it changes, not as its times do.
+watch(() => (onMap.value ? `${journeyKey(onMap.value)}|${spots.value}` : ''), draw);
+
+function showOnMap(journey) {
+  const same = journeyKey(journey) === journeyKey(onMap.value);
+  picked.value = journeyKey(journey);
+  fitNext = true;
+  if (same) draw(); // nothing changes, but the map may have been moved
+  emit('map');
+}
+
 const note = computed(() => {
   const lost = 'Your position is not known. Choose a place or a stop instead.';
   if (!to.value) return 'Choose where you are going.';
@@ -251,7 +291,8 @@ defineExpose({
         <p v-for="warning in warnings(snapshot, answer.date)" :key="warning" class="warning">{{ warning }}</p>
         <JourneyCard
           v-for="(journey, i) in journeys" :key="i" :journey="journey" :stops="snapshot.stops" :routes="snapshot.routes"
-          :now="clockNow.secs" @choose="emit('choose', $event)"
+          :now="clockNow.secs" :mappable="canPlace && journeys.length > 1" :shown="journey === onMap"
+          @choose="emit('choose', $event)" @map="showOnMap(journey)"
         />
         <p v-if="answer.walk" id="walk-all" class="journey">Walk all the way: about {{ duration(answer.walk.secs) }}.</p>
         <p class="details">

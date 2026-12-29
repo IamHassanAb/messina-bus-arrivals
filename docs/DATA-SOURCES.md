@@ -14,6 +14,7 @@ Status: draft v0.2 · 2026-12-26 · Evidence snapshots are in [background/](back
 - Published by Azienda Trasporti Messina S.p.A.; BusOne re-checks it about every 6 hours.
 - Current version: 1 Aug to 31 Dec 2026, 72 routes, 2,357 trips, 96,481 stop times.
 - Download: `https://proxy.busone.app/messina/gtfs.zip`; calendar status: `https://proxy.busone.app/messina/status.json`.
+- Its `shapes.txt` gives the path of each line, drawn for journeys. BusOne says some of those paths come from OpenStreetMap (ODbL), which the map credits.
 - On 27 Dec 2026 BusOne published a `provisional` extension that adds only 2 Jan 2027 for line 34. Its download of 28 Dec adds 1–3 Jan, about 400 trips a day on some 20 lines. ATM's own file: `https://www.atmmessinaspa.it/GTFS/GTFS_ATM_SPA.zip`.
 - BusOne's file has 1,490 stops. ATM's own file has 1,527; the 37 extra are used by no trip.
 - Stop times, calendars and agency files are byte-identical to ATM's own file.

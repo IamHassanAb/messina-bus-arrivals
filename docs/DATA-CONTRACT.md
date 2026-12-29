@@ -7,6 +7,7 @@ Status: draft v0.1 · 2026-12-27 · What the build job publishes and how the bro
 | File | Made by | Read |
 |---|---|---|
 | `data/snapshot.json` | Build job | On load |
+| `data/paths.json` | Build job | When there is first a journey to draw |
 | `data/config.json` | Committed by hand | On load, not from cache |
 
 ## Snapshot (illustrative values)
@@ -38,6 +39,26 @@ Status: draft v0.1 · 2026-12-27 · What the build job publishes and how the bro
 - `calendar_dates`: 1 adds the service on that date, 2 removes it.
 
 The host, Cloudflare Pages, is expected to compress the file in transit. The first build (27 Dec 2026) was 1.96 MB, or 0.56 MB compressed.
+
+## Line paths
+The way each bus runs, for drawing journeys (`scripts/build_paths.py`).
+
+```json
+{
+  "format": 1,
+  "source_sha256": "…",
+  "paths": [{ "line": [3819000, 1555000, 40, 30], "seq": [1, 2], "at": [0, 1] }],
+  "trips": { "17360": 0 },
+  "far": 0
+}
+```
+
+- `source_sha256`: that of the download it was made from. If it differs from the snapshot's, the app ignores the file.
+- `paths`: one for each line shape and list of stops. `line` holds latitude and longitude in hundred-thousandths of a degree, the first pair as it is and each later one as the step from the one before. `seq` are the `stop_sequence` values, and `at` the point of `line` at each.
+- `trips`: each trip's place in `paths`. A trip without a usable shape is left out, and the app joins its two stops with a faint straight line.
+- `far`: how many stops lie more than 150 m from their line.
+
+The build cuts each shape at its stops, looking for a stop near the distance the feed states for it (`shape_dist_traveled`, in kilometres), so that a line passing a stop twice is cut at the right pass. It then drops points that move the line by 5 m or less. On 28 Dec 2026: 300 paths, 384 KB, or 65 KB compressed.
 
 ## Live feed
 

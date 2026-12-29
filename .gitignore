@@ -1,6 +1,7 @@
 __pycache__/
 *.zip
 web/public/data/snapshot.json
+web/public/data/paths.json
 web/public/data/*.tmp
 
 # Private working notes, not part of the public project

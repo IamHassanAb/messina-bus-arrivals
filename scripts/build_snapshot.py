@@ -20,6 +20,8 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from build_paths import build_paths
+
 BASE_URL = "https://proxy.busone.app/messina/"
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "snapshot.json"
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -180,6 +182,13 @@ def check_not_expired(snapshot: dict, today: str) -> None:
         raise GateError(f"timetable ended on {timetable_end(snapshot)}")
 
 
+def write(path: Path, data: dict) -> None:
+    """Whole or not at all: a reader never sees half a file."""
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    temporary.replace(path)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--zip", type=Path, help="local gtfs.zip instead of downloading")
@@ -204,9 +213,15 @@ def main() -> int:
         return 1
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    temporary = args.out.with_suffix(".tmp")
-    temporary.write_text(json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    temporary.replace(args.out)
+    write(args.out, snapshot)
+    # The lines' paths only draw journeys on the map: trouble with them must not hold back the times.
+    try:
+        paths = build_paths(zip_bytes)
+    except (KeyError, ValueError, IndexError) as error:
+        print(f"no line paths: {type(error).__name__}: {error}", file=sys.stderr)
+        paths = {"format": 1, "source_sha256": snapshot["meta"]["source_sha256"], "paths": [], "trips": {}}
+    write(args.out.with_name("paths.json"), paths)
+    print(f"wrote {len(paths['paths'])} line paths for {len(paths['trips'])} trips")
     meta = snapshot["meta"]
     print(f"wrote {args.out}: {len(snapshot['stops'])} stops, {len(snapshot['trips'])} trips, "
           f"valid {meta['valid_from']} to {meta['valid_to']}, provisional={meta['provisional']}")
